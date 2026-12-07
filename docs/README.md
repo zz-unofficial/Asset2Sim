@@ -10,4 +10,4 @@
 | [受控接触与跨来源评测](protocols/mujoco_contact_evaluation.md) | 探针轨迹、接触指标、消融和小规模三来源比较 |
 | [物理属性与动态仿真](protocols/physical_properties_dynamics.md) | PhysX-Omni 三类别数据与静态评测规划；已有物性、落体、放置和推动实验 |
 | [点云局部编辑与物理交互](protocols/point_cloud_editing.md) | SPAR3D 点云编辑、Ring 孔径和 Cup 失败分析 |
-| [机械臂抓取与交互式仿真](protocols/robot_grasp.md) | 固定抓取、键盘操作和图片/GLB 端到端流程 |
+| [机械臂抓取与交互式仿真](protocols/robot_grasp.md) | 固定抓取、键盘操作、图片/GLB 端到端流程及 LIBERO-Goal 零样本迁移 |

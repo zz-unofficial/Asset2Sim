@@ -490,6 +490,41 @@ python -m pytest -q tests/test_physx_omni.py tests/test_physx_data.py \
 
 来源：[PhysX-Omni 官方代码](https://github.com/ziangcao0312/PhysX-Omni)、[PhysX-Bench](https://github.com/ziangcao0312/PhysX-Omni/tree/main/benchmark)、[PartNet-Mobility-USD](https://huggingface.co/datasets/AlbertS666/PartNet-Mobility-USD)、[EPFL 官方数据](https://www.epfl.ch/labs/cvlab/data/texless-defsurf-data/)。
 
+### 解码前轮廓修正的 CPU 可行性验证
+
+这次改进尝试针对 PhysX-Omni 在解码前生成的多余部件。以 Box v004 的四条假桌腿为例，设想复用一次冻结的 VLM 预测，用原始输入图的前景轮廓提供独立证据，只移除在合理投影扰动下持续落入明确背景、且可独立移除的刚性部件。CPU 预验证同时检查错误部件能否被稳定识别，以及真实手柄是否会受到误伤。两项都通过，才有依据比较原始、直接轮廓裁剪和部件级修正三组 Decoder 输出。
+
+`silhouette_cpu_20261207_run02` 从冻结的 VLM 缓存读取预测，Hammer v003 用于校验相机映射，Box v004、同对象的 v007 和经核验的 `innerscene_frypan_v008` 用于固定设置下的诊断。四份缓存共 18/18 个部件通过官方 RLE 重放，拼接顺序与各自的 `allind.npy` 一致。每张原始 RGBA 按数据准备记录重新合成后，与冻结的 `cond_img.png` 逐像素一致。用颜色是否异于灰色背景得到的 RGB 前景，在这四张图上与非零 alpha 掩码的 IoU 均为 1.000。
+
+官方 `dataset/1voxel_verse.py` 将网格索引解释为中心 `(ijk + 0.5) / 64 - 0.5`，训练体素由源模型绕 X 转 90° 后生成。`dataset/3generate_data_new_64_finetune_rle.py` 将同一套部件坐标与 25 个渲染视角配对，`1vlm_demo.py` 给 VLM 的是统一缩放到 512×512 的 RGB 图和文字指令。VLM 没有接收数据集相机外参。官方 Decoder 根据前景另行方形裁剪图像用于条件编码，投影诊断使用冻结的 VLM 输入像素坐标。
+
+测试假设为体素网格和数据集渲染共享 Z 向上、原点和单位范围。投影读取该输入视角的 `camera_to_world`、垂直视场角及数据准备的像素变换。v007 的相机取自同一渲染批次的 `render_v004.json` 内 `views/007.png` 条目。每样本运行 162 个固定组合，绕 Z 旋转 0°、±10°、90°、180°、270°，统一缩放 0.9、1、1.1，横纵分别平移 0、±8 像素。每个体素中心在图像上铺开 3 像素半径的方形足迹，部件背景比例为足迹中落在 RGB 前景外且超出 8 像素缓冲的像素占比。该足迹用于诊断，记录单独提供画幅外体素中心比例，且不读取 Reference Mesh、额外图像或测试标签来选姿态。
+
+| 样本 | 零扰动轮廓 IoU | 小扰动最高 IoU | 全部假设最高 IoU | 逐部件背景证据 |
+| --- | ---: | ---: | ---: | --- |
+| Hammer v003，校验 | 0.027 | 0.030 | 0.032 | 真锤柄 `l_1` 背景比例在全部扰动中为 82.4%–86.4%，锤头始终为 100%。输入里的柄接近水平，叠图中的柄近乎竖直。 |
+| Box v004，独立诊断 | 0.254 | 0.266 | 0.350 | 四条假腿的背景比例下界均为 0%。`l_3` 在小扰动下横跨 0%–100%，显示判定对映射敏感。 |
+| Box v007，独立诊断 | 0.873 | 0.909 | 0.909 | 两个预测提手和四个拉链部件的背景比例下界均为 0%。较高的整体 IoU 仍容许轮廓内的部件误识别。 |
+| 核验长柄锅 v008，独立诊断 | 0.234 | 0.334 | 0.858 | 真手柄 `l_0` 在零扰动下为 43.2%，小扰动为 19.3%–64.3%，加入离散朝向后为 0%–64.3%。最高 IoU 出现在 270°。 |
+
+小扰动采用 0° 和 ±10° 的旋转，保留同样的缩放和平移组合。表中最高 IoU 仅用于检验敏感度。CPU 诊断执行成功 4/4，可靠自动判定 0/4，跳过 4/4。
+
+**探索结论。** 本轮结果支持在这四个样本上停止采用“数据集相机直接投影预测体素，再按单视角轮廓删件”的改进路径。Hammer 和长柄锅显示，投影偏差会让真实手柄落入背景。Box v004 的假腿又会随投影扰动移入前景，缺乏稳定的删除证据。Box v007 揭示了单视角轮廓的另一项局限：即使整体轮廓高度重合，轮廓内的假提手和拉链仍可能保留。轮廓证据的适用范围因此限于投影经过独立验证、且明显超出输入轮廓的几何。实验停在 CPU 验证阶段，缓存改写、三组官方 Decoder 对照、最终 Mesh F-score@2% 和参考表面召回均未运行。
+
+在仓库根目录复跑 Box v004 的 CPU 诊断，输出目录须为新路径。其余样本的缓存、数据与相机路径均记录在各自的 `projection.json`。本次使用 `dlcv-task3` 的 Python 3.12.16、NumPy 2.5.5 和 Pillow 13.0.0，复用了本地缓存，没有安装模型环境。
+
+```bash
+PYTHONPATH=src ~/miniconda3/envs/dlcv-task3/bin/python \
+  -m asset2sim.experiments.physx_projection \
+  --asset .local/physx_omni/server_return_20261119/results_ready/box004/gso_box_v004/ours_demo/asset \
+  --metadata data/processed/physx_omni/followup_box_view_run01/gso_box_v004/sample_metadata.json \
+  --camera-record .local/server-backups/cfgpu-20261115/data/processed/gso32_gpu_20261115b/gso_box/render_v004.json \
+  --upstream third_party/PhysX-Omni \
+  --output results/raw/physx_omni/silhouette_cpu_recheck/box004
+```
+
+本次结果位于 `results/raw/physx_omni/silhouette_cpu_20261207_run02/`。各样本目录保存 `input.png`、RGB 前景、原始 alpha、按部件着色的 `yaw_*.png` 和逐扰动 `projection.json`。
+
 ### 环境、命令与物性
 
 #### 安装和运行

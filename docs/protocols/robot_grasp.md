@@ -107,6 +107,50 @@ asset2sim grasp-interactive --asset results/physics/assets/chair_cpu_run02 \
   --output results/physics/assets/chair_cpu_run02/interaction_validation
 ```
 
+### LIBERO-Goal 零样本资产迁移
+
+使用冻结的 Cosmos Direct Policy 和原生 LIBERO-Goal 场景，保留 Franka Panda、控制器、相机、任务语言和成功谓词。Bowl 的放盘子、放炉灶、放柜顶任务分别使用官方初始状态 00–09。Original 采用原生碗，Full Asset Transfer 采用 PhysX-Omni 生成的外观和物性估计。两组各自根据场景观测产生动作，使用同一组推理配置（动作块 16，seed 195）。
+
+迁移 Bowl 按原生碗外径和底面基准装配。外观保留生成网格与纹理，碰撞使用 38 个独立 CoACD 组件。质量、质心和惯量按生成薄壳的体积积分估计，密度沿用 PhysX-Omni 导出的 650 kg/m³。接触摩擦沿用 LIBERO 原生碗设置。
+
+在独立演示工程 `zero-shot-asset-transfer-goal5-20261121` 下运行：
+
+```bash
+ASSET_TRANSFER_ENTRY=goal5.py bash launch.sh \
+  --tasks bowl_plate bowl_stove bowl_cabinet \
+  --full-asset-root "$PWD/assets/bowl_exact_shell" \
+  --reference-run "$PWD/goal5_run01" --require-stable-preflight \
+  --output "$PWD/bowl_exact_shell_full_run02"
+```
+
+任务成功沿用 LIBERO 谓词。严格抓取要求双侧指垫接触且抬升至少 10 mm，连续两个控制步。深穿透按试验计数，任一控制步采样到目标物体接触深度超过 5 mm 就标记该轮。碰撞预检单独验证碗口、碗沿和碗底。
+
+### PhysX-Omni 折叠椅单铰链演示
+
+椅架和椅面均使用 PhysX-Omni 为 Folding Chair 100526 导出的网格、纹理和碰撞几何。场景将资产统一缩放至导出尺寸的 0.40 倍，并将椅架固定在桌面；原铰链轴向、角度范围、阻尼与摩擦保留。固定后显式延续原先椅架与椅面之间的父子碰撞过滤。UR5e 使用原椅面前缘的夹持位姿，双指直接接触椅面，依次折起、放回和松夹。
+
+```bash
+chair_asset=.local/physx_omni/server_return_20261117/runs/server_other_samples_20261117/partnet_foldingchair_100526/ours_demo/asset
+python -m asset2sim.simulation.grasp.chair_demo \
+  --robot results/physics/grasp/reference_calibration02/model/scene.xml \
+  --asset "$chair_asset" \
+  --output results/physics/physx_demo/folding_chair_original02
+```
+
+### PhysX-Omni 瓶子推倒与侧推
+
+场景使用生成的瓶身、瓶颈和瓶盖网格与纹理，并保留瓶子的自由刚体。原导出的瓶颈与瓶身相隔约 14 mm。演示副本将瓶颈、瓶盖一起向下就位 16 mm，并固定瓶盖的开合自由度。沿用导出密度，按生成网格的体积积分估计惯量，整瓶质量为 149.57 g。桌面的滚动摩擦系数设为 0.0018 m。
+
+机械臂先从上部碰倒瓶子，撤离并等待瓶子卧稳，再从瓶颈侧面短推，随后撤离并让瓶子自然减速。
+
+```bash
+bottle_asset=.local/physx_omni/server_return_20261119/results_ready/bottle/gso_bottle_v008/ours_demo/asset
+python -m asset2sim.simulation.grasp.physx_push \
+  --robot results/physics/grasp/reference_calibration02/model/scene.xml \
+  --asset "$bottle_asset" \
+  --output results/physics/physx_demo/bottle_interaction03
+```
+
 ## 实验结论
 
 ### 三来源 box 抓取
@@ -132,3 +176,39 @@ Reference 和 SF3D 在保持阶段有双侧受力，释放后落回桌面。SPAR
 SF3D CPU 推理 32.24 s、512 贴图，生成 20,028 个三角面；C2 构建 12 个独立组件，夹持方向包围盒宽 52.5 mm，初始接近位姿 IK 通过。实际窗口显示了原始棕色纹理。交互验证采用自动 XTest 输入，轨迹和完整视频位于上述目录：有 109 个采样满足双指受力及离桌抬升条件，完成移动和释放，MuJoCo 无数值警告。椅子在等待期间发生姿态变化，随后由夹爪夹住；该实验未自动选择稳定姿态或抓取点，结果仅适用于这次交互。
 
 失败记录也保留在 `results/physics/assets/`：SF3D 的 1024/512 GPU 尝试与 SPAR3D 低显存尝试均显存不足；早期非水密椅子分解因未显式启用内部预处理而失败。修正后已有 GLB 和新图片通路均已完成。SPAR3D 从新图片到交互的完整成功案例仍未验证，成功生成的案例使用 SF3D CPU。
+
+
+### Bowl 零样本迁移结果
+
+每项任务配对 10 个官方初始状态。迁移组 30 次均有效，其中 9 次复用同配置的薄壳诊断录像，补跑其余 21 次。Original 复用同状态的 30 条原生录像。
+
+| 任务 | Original 成功 | 封口凸包 成功 | 开口碰撞＋旧惯性 成功 | 薄壳物性版 成功 | 薄壳版严格抓取 | 薄壳版深穿透 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 放盘子 | 10/10 | 0/10 | 0/10 | 7/10 | 7/10 | 4/10 |
+| 放炉灶 | 10/10 | 0/10 | 4/10 | 10/10 | 8/10 | 3/10 |
+| 放柜顶 | 10/10 | 0/10 | 7/10 | 8/10 | 5/10 | 8/10 |
+| 合计 | 30/30 | 0/30 | 11/30 | 25/30 | 20/30 | 15/30 |
+
+初版碰撞凸包跨过碗口。用半径 4 mm 球探针测试，原碰撞在碗口 95 个采样位置中误撞 60 个。38 个 CoACD 组件将误撞降至 0/95，碗沿和碗底仍能检出接触，任务成功增至 11/30。
+
+拆开碰撞和惯性后发现，开口版仍沿用了 MuJoCo 默认 `legacy` 网格惯性算法计算的 231.42 g。对相同生成薄壳和预测密度独立积分，所得质量约为 11.44 g。固定纹理、碰撞和摩擦，用薄壳重算质量、质心和惯量后，任务成功增至 25/30。与开口版逐状态配对，16 次由失败变为成功，2 次由成功变为失败。早期只缩放质量和惯量的 9 对诊断中，首次闭爪时刻全部相同，接近阶段平移指令的余弦相似度均高于 0.9996，支持物性改变了这组抓法接触后的结果。
+
+薄壳版的 5 次失败中，3 次未达严格抓取判据，2 次抓起后未满足放置谓词。深穿透从开口版的 0/30 增至 15/30，原生组为 7/30。局部碰撞误差仍存在，在距碗中心 30–50 mm 的区域，垂直射线测得可见面与碰撞面之间的最大高度差约为 6.7 mm。15 次深穿透中，有 14 次的最深接触对是碗与夹爪，1 次是碗与桌面，最大记录值为 6.53 mm。
+
+完整轨迹和汇总在独立演示工程的 `bowl_exact_shell_full_run01/`。五段双画面展示集中在 `zero_shot_goal5_videos/`，文件名与 LIBERO 任务名一致。Bottle 放柜顶和放酒架均选状态 00，Bowl 放盘子选 06、放炉灶选 05、放柜顶选 08。每段左右两组都达到严格抓取判据，并在各自的任务成功帧结束。
+
+### PhysX-Omni 生成折叠椅的关节结构
+
+Folding Chair 100526 的 PhysX-Omni MJCF 在 MuJoCo 中加载了生成椅架与椅面两个网格。椅面通过 `pivot_1` 铰接到椅架，铰链沿局部 X 轴，范围约为 −114° 至 0°。椅架作为一个刚体整体移动，前腿与后腿同属椅架。原始参考 URDF 也标有一个旋转关节和一个固定关节。该样本可用于验证生成椅面的单铰链运动。多关节折叠验证需要带有多个活动刚体的生成资产。
+
+
+原始椅面的 `pivot_1` 在接触下从 0.11° 转到 −69.26°，松夹后回到 0.11°。折起和放回阶段各有 1250/1250 个物理步测到双侧指垫法向力超过 0.01 N；机械臂撤离后接触归零。原铰链软限位最大越界量为 0.31°。
+
+项目根目录的 `folding_chair.mp4` 为单铰链演示。MJCF、关节角度和指垫接触记录位于 `results/physics/physx_demo/folding_chair_original01/`。
+
+
+### PhysX-Omni 瓶子交互结果
+
+两次动作均记录到夹爪与瓶子的真实接触。第二次接触在 2 ms 物理步长下累计 30 步，瓶子随后相对侧推前姿态最大转动 38.58°。自由减速阶段夹爪接触计数为零。最后 0.56 s 的位置漂移约为 0.003 mm，姿态漂移约为 0.005°。
+
+项目根目录的 `bottle_interaction.mp4` 为重新录制的成片。完整场景、刚体轨迹和分阶段接触记录位于 `results/physics/physx_demo/bottle_interaction02/`。
