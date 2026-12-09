@@ -1,0 +1,70 @@
+witness_runs:
+  sf3d:
+    - ../../results/raw/physx_omni/voxel_server_batch_retry01/witness_sf3d
+    - ../../data/generated/sf3d/generation_core/gso32_quality_review_20261116
+  spar3d:
+    - ../../results/raw/physx_omni/voxel_server_batch_retry01/witness_spar3d
+    - ../../data/generated/spar3d/generation_core/gso32_quality_review_20261116
+  trellis2:
+    - ../../.local/server-backups/cfgpu-20261115/data/generated/trellis2/practical_export/gpu_native_20261115h
+samples:
+  gso_box_v004:
+    source: ../../.local/physx_omni/server_return_20261119/results_ready/box004
+    object_id: gso_box
+    category: rigid
+    role: development
+    error_family: missing_body
+  gso_box_v007:
+    source: ../../.local/physx_omni/server_return_20261119/results_ready/box007
+    object_id: gso_box
+    category: rigid
+    role: alternate_view
+    error_family: extra_parts
+  gso_mug_v005:
+    source: ../../.local/physx_omni/server_return_20261117/runs/server_other_samples_20261117
+    object_id: gso_mug
+    category: rigid
+    role: development
+    error_family: local_geometry
+  gso_hammer_v003:
+    source: ../../.local/physx_omni/server_return_20261117/runs/server_hammer_resume_20261117_01
+    object_id: gso_hammer
+    category: rigid
+    role: development
+    error_family: structure_retention
+  innerscene_frypan_v008:
+    source: ../../.local/physx_omni/pan_return_20261119/verified_pan_job01/results
+    object_id: innerscene_frypan
+    category: rigid
+    role: retrospective_control
+    error_family: structure_retention
+  gso_bowl_v008:
+    source: ../../.local/physx_omni/server_return_20261119/results_ready/bowl
+    object_id: gso_bowl
+    category: rigid
+    role: retrospective_control
+    error_family: structure_retention
+  gso_bottle_v008:
+    source: ../../.local/physx_omni/server_return_20261119/results_ready/bottle
+    object_id: gso_bottle
+    category: rigid
+    role: retrospective_control
+    error_family: structure_retention
+  partnet_safe_101619:
+    source: ../../.local/physx_omni/server_return_20261119/results_ready/safe
+    object_id: partnet_safe_101619
+    category: articulated
+    role: scope_audit
+    error_family: joint_structure
+  partnet_microwave_7236:
+    source: ../../.local/physx_omni/server_return_20261117/runs/server_microwave_offload_retry_20261117
+    object_id: partnet_microwave_7236
+    category: articulated
+    role: scope_audit
+    error_family: joint_structure
+  epfl_tshirt_Ll_back_0376:
+    source: ../../.local/physx_omni/server_return_20261119/results_ready/tshirt
+    object_id: epfl_tshirt_Ll_back
+    category: deformable
+    role: scope_audit
+    error_family: deformable_structure

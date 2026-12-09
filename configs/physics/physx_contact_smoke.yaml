@@ -1,0 +1,21 @@
+collision_config: ../collision/default.yaml
+samples:
+  gso_bowl_v008:
+    task: probe
+    probe_xy_m: [0.0, 0.0]
+    original: ../../.local/physx_omni/server_return_20261119/results_ready/bowl/gso_bowl_v008/ours_demo/asset
+    original_up: Z
+    external: ../../data/generated/sf3d/generation_core/gso32_quality_review_20261116/gso_bowl_v008/mesh.glb
+    external_up: Y
+    reference: ../../data/processed/physx_omni/followup_verified_pan_run01/gso_bowl_v008/reference.glb
+    reference_up: Z
+    intervention_report: ../../results/raw/physx_omni/voxel_audit_run04/gso_bowl_v008/gso_bowl_v008/intervention_report.json
+  gso_box_v004:
+    task: dynamics
+    original: ../../.local/physx_omni/server_return_20261117/runs/server_pilot_20261117b/gso_box_v004/ours_demo/asset
+    original_up: Z
+    external: ../../data/generated/sf3d/generation_core/gso32_quality_review_20261116/gso_box_v004/mesh.glb
+    external_up: Y
+    reference: ../../data/processed/physx_omni/interface_20261116/gso_box_v004/reference.glb
+    reference_up: Y
+    intervention_report: ../../results/raw/physx_omni/voxel_audit_run04/gso_box_v004/gso_box_v004/intervention_report.json

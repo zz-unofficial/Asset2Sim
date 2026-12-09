@@ -1,0 +1,8 @@
+manifest: ../../data/manifests/sf3d_gso_public.jsonl
+reference_up: Z
+# Selected by object morphology before PhysX-Omni inference.
+samples:
+  gso_SNAIL_MEASURING_TAPE: dynamics
+  gso_Smith_Hawken_Woven_BasketTray_Organizer_with_3_Compartments_95_x_9_x_13: probe
+  gso_Poppin_File_Sorter_White: dynamics
+  gso_Wilton_PreCut_Parchment_Sheets_10_x_15_24_sheets: dynamics

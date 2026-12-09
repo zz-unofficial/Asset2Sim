@@ -525,6 +525,189 @@ PYTHONPATH=src ~/miniconda3/envs/dlcv-task3/bin/python \
 
 本次结果位于 `results/raw/physx_omni/silhouette_cpu_20261207_run02/`。各样本目录保存 `input.png`、RGB 前景、原始 alpha、按部件着色的 `yaw_*.png` 和逐扰动 `projection.json`。
 
+### 三维见证体素分诊与逐部件碰撞
+
+体素分诊从冻结的 VLM 产物开始。每个外部网格需提供能核对的同图来源。SF3D 和 SPAR3D 的 `input.png` 可能已经裁剪，这时从该生成运行的 `inputs.jsonl` 读取原始输入并与冻结 RGB 核对。候选见证两两对齐并计算 F-score@5%，采用唯一满足 0.70 门槛的最大子集。存在多个同规模合格子集时弃权。预测整体和最大部件分别作 90° 旋转搜索及刚体 ICP，选对完整预测双向表面得分更高的变换。所有配准与修复只用冻结预测及同图生成网格。
+
+- `PASS_PRESERVE` 复制原有描述、RLE 和数组，复用对应的已解码网格。
+- `REPAIR_PART_VOXELS` 要求局部反证和删后整体覆盖。删件使用各见证的无支撑比例和共同外部空间。去重只移除和保留主体重叠的部件，其独有体素须在见证的共同外部空间。开放见证无法对实体外部提供肯定证据。薄盖先由三层内部空腔定位，再用各见证的射线检查上方开口和下方凹陷。小范围外部刻蚀还要求保留部件的体素连通性。
+- `REPLACE_SINGLE_BODY` 要求候选在构造时留出的见证上提高表面得分，并通过厚度分歧和真实部件保护检查。全部已配对见证的厚度比例极差超过 1.8 时，回退弃权。进入回退时作废旧尺寸和物性，写出供官方导出的整数厘米尺寸及显式占位物性。
+- `ABSTAIN` 保留输入及跳过原因。铰接和柔性案例只做静态审计，分别记录缺少运动组和疑似织物落入固定组的告警。
+
+在 `asset2sim-physics` 环境从仓库根目录运行以下命令。使用新输出路径，日志记录在样本目录下的 `intervention_report.json`。
+
+```bash
+python -m asset2sim.experiments.physx_voxel_audit \
+  --source .local/physx_omni/server_return_20261119/results_ready/box004 \
+  --sample gso_box_v004 --category rigid \
+  --witness data/generated/sf3d/generation_core/gso32_quality_review_20261116/gso_box_v004/mesh.glb \
+  --witness data/generated/spar3d/generation_core/gso32_quality_review_20261116/gso_box_v004/mesh.glb \
+  --witness .local/server-backups/cfgpu-20261115/data/generated/trellis2/practical_export/gpu_native_20261115h/gso_box_v004/mesh.glb \
+  --output results/raw/physx_omni/voxel_audit_recheck
+```
+
+只有报告中 `output_valid=true` 且 `decode_required=true` 的样本进入官方 Decoder。新缓存已按官方坐标顺序回写逐部件 RLE，重新拼接并通过 `check_stage("infer")` 和官方 RLE 重放。服务器复用原样本清单和生成配置，使用 `asset2sim physx-omni --manifest <原清单> --sample-id <样本> --from-stage decode --reuse-run <外挂输出根目录> --output <新解码目录>`。碰撞配置的 `corrected` 指向新解码的样本资产目录，`intervention_report` 指向对应体素报告。PASS 样本由比较程序核验后直接复用 B1。
+
+接触矩阵包含原始网格 C0、原始网格 C2、外部网格 C2、修正后网格 C2。各部件使用同一个整体尺度和平移，保留相对位置。C0 是按原始部件 OBJ 重建的单凸包受控基线，原始 `basic.xml` 的声明另行记录。C2 在所有条件统一启用 CoACD 预处理，独立生成并逐个加载凸组件。全部条件使用最长边 0.20 m、质量 0.10 kg、同一个居中惯量和摩擦系数 0.5。参考网格只出现在评测阶段。容器使用声明的同一 XY 探针路径，半径 15 mm，以 0.5 mm 步长记录首次接触与可进入行程，参考接触用三角面距离直接计算。刚体沿用落体、放置及推动任务，额外记录最终姿态倾角。
+
+```bash
+python -m asset2sim.simulation.physx_contact \
+  --spec configs/physics/physx_contact_smoke.yaml \
+  --output results/raw/physx_omni/contact_bridge_recheck
+```
+
+`voxel_audit_run04` 完成 7/7 份缓存校验，Bowl 原样放行，其余 6 份弃权。Box v004 的全部已配对见证厚长比约为 0.530、0.254、0.141，触发厚度保护。Box v007 缺少够用的同图见证，Hammer 有两个互验合格的见证对，无法选出唯一子集。Mug 的局部修正证据不足，单体替换会丢掉可能真实的把手，因此弃权。Safe 与 T-shirt 分别产生运动组、固定织物告警。合成数据另行走通原样放行、重叠部件去重和单刚体替换。修改后的两组导出缓存均通过官方 RLE 重放。本次真实缓存没有触发改写，修正后的官方 GPU 解码和端到端改进仍待验证。
+
+`contact_bridge_run04` 完成了 Bowl 和 Box v004 的本机受控验证。Bowl 参考探针首次接触中心高度为 −27.0 mm，B0 和 B1 分别为 49.0 mm 和 3.5 mm，误差由 76.0 mm 降至 30.5 mm，探针中心在各自网格顶部以下的进入深度从 0 增至 30.7 mm。SF3D 直出 B2 的接触高度为 −36.5 mm，误差 9.5 mm。Ours 原样放行并复用 B1，因此 Bowl 上测到的是碰撞分解收益。Box v004 的 B0/B1 推杆测试均等待稳定超时，记录为无效，B2 执行完成，Ours 记录弃权。表格和逐条件 JSON 保存在该运行目录。
+
+#### Mug 封口的本机修复验证
+
+Mug v005 是开发样本。上一版要求连续三层都有闭合轮廓，实际只有距顶部一格的第 62 层闭合。修正后的候选提取要求封盖正下方有完整杯沿，更低的两层有连续空腔且杯壁位于杯沿两格以内。它找到第 63 层的 936 个封盖候选。在原有整体和主部件两种配准下，所有见证同时支持的比例分别为 71.2% 和 62.7%。同时满足两种配准的 377 个体素不足以让 15 mm 球形探针穿过杯口。切片和诊断保存在 `voxel_cap_counterfactual_run01/gso_mug_v005/`。
+
+新增的封盖专用分支用候选外的几何配准，分别向每个见证拟合，再由未参与这次拟合的见证检查候选上方无阻挡、下方有凹陷。仅在共同证据覆盖至少 95%、留出见证的表面召回变化不低于 −1 个百分点、F-score@5% 上升且球形探针可多进入至少一个半径时刻蚀。整件删除仍使用原有的整体召回门槛。
+
+`voxel_local_followup_run02/gso_mug_v005` 中，三个见证轮换拟合所得的六次留出检查均支持这 936 格。固定各自配准后，F-score@5% 增加 0.0166–0.0250，留出表面召回在六次检查中均保持原值。杯身由 10,492 减至 9,556 格，全部删除位于第 63 层，把手的 1,150 个体素逐项一致。将体素视为单位立方体时，球形探针首次接触的中心高度由 67.625 降至 12.625 格，接触从杯口移至杯底。改写缓存通过官方 RLE 重放和输入清单核对。Bottle v008 的三个部件均未形成封盖候选，活动瓶盖随原缓存保留。Hammer、核验长柄锅均因见证条件不足保留，Hammer 还表明仅看体素切片会产生非容器候选。
+
+`contact_local_followup_run01` 使用现有解码缓存补齐了 B0/B1/B2 对照。Mug 在原始网格的 C0 和 C2 下进入深度均为 0，两组首次接触高度相对参考的绝对误差为 145.0 和 146.0 mm。SF3D 直出 C2 的进入深度为 89.9 mm，误差 23.5 mm。Bottle 三组进入深度均为 0，原始 C2 的接触高度与参考一致。Hammer 三组均完成落体和放置，但推杆均等待稳定超时。这批对照的 Mug Ours 仍处于等待修正网格的状态。
+
+修正缓存已通过 `mug_repair_decode_plan01` 的命令规划。实际解码使用已准备官方 Decoder 的环境，并复用同一输入与原参数。
+
+```bash
+asset2sim physx-omni \
+  --manifest data/processed/physx_omni/interface_20261116/manifest.jsonl \
+  --sample-id gso_mug_v005 --from-stage decode --until-stage decode \
+  --reuse-run results/raw/physx_omni/voxel_local_followup_run02 \
+  --output results/raw/physx_omni/mug_repair_decode_run01
+```
+
+解码后，将 `configs/physics/physx_contact_followup.yaml` 中 Mug 的 `corrected` 指向新资产目录，在新结果目录复跑接触矩阵。当前本机 RTX 5060 可用显存约 8 GiB，未找到官方 Decoder 权重与配套环境，实际 GPU 解码和修正网格的 C2 对照尚未执行。体素探针与现有网格的 MuJoCo 结果分别记录。
+
+#### 统一服务器批次
+
+`.local/physx_omni/voxel_server_batch02.tar.gz` 包含修正 Mug、原始 Box v007、核验长柄锅三份缓存，以及单独用于 SF3D、SPAR3D 的同视角原始 RGBA。三份缓存均通过官方 RLE 重放，原始渲染合成后与冻结 VLM RGB 一致。原始与修正资产的两次固定解码使用同一个 Decoder 配置，从 `decode` 起跑。Box v004 保留本机的弃权记录。新版包同步了候选比较逻辑。
+
+同步当前 Asset2Sim 代码和官方子模块后，在服务器仓库根目录解压并运行。四个环境名称可在包内 `RUN.md` 中查阅和覆盖。
+
+```bash
+tar -xzf /path/to/voxel_server_batch02.tar.gz
+bash scripts/run_physx_voxel_server.sh voxel_server_batch02 \
+  results/raw/physx_omni/voxel_server_batch_retry01
+```
+
+批次固定解码修正 Mug 和原始 Box v007，并用 SF3D、SPAR3D 分别生成 Box v007 和核验长柄锅的两个同图见证。GPU 见证输出可直接交给 CPU 分诊，只有满足 `output_valid` 和 `decode_required` 的样本才进入修正解码。旧批次 `voxel_server_batch01` 保留失败记录。重跑目录为 `voxel_server_batch_retry01`，接触评测配置读取同名回传目录。队列在 `stages.tsv` 记录各阶段的完成、失败、超时或跳过，保存逐阶段日志并继续运行后续任务。每个推理阶段默认限时 30 分钟，可通过 `ASSET2SIM_STAGE_TIMEOUT` 覆盖。
+
+AutoDL 无卡预检使用数据盘上的四套 Conda 环境。正式队列前运行 `bash /root/autodl-tmp/preflight-asset2sim-voxel.sh`，检查 Decoder 扩展、两类 DINOv2、RGB 去背景所需的 U2Net、见证模型及 CLIP 权重的离线可用性，并重放三份冻结缓存的 RLE。预检通过后，开卡并在仓库根目录先运行 `source /root/autodl-tmp/asset2sim-voxel-env.sh`，再执行上述队列。首个实际 Decoder 导出和见证模型生成用于验证 CUDA 运行链。本轮无卡预检的 7 项均通过。U2Net 使用 ONNX Runtime 的低内存设置在冻结的 512 × 512 RGB 输入上完成前景掩码测试。预检日志位于服务器数据盘的 `logs/preflight-voxel-final.log` 和 `logs/u2net-serial.log`。
+
+回传后固定物性，比较原始网格 C0、原始网格 C2、SF3D 直出 C2 和分诊后网格 C2。Mug 检验开口接触，Box v007 检验轮廓内的错误部件，核验长柄锅检验真实手柄保留。分诊弃权和解码失败计入对应条件的分母。
+
+这是首批端到端验证。Mug 是开发样本，Box v007 是开发对象的另一视角，长柄锅是回顾性保护对照。回传后用下节覆盖配置优先读取新批次见证，并复查四态分布。对有效改写，以同一参考网格比较原始体素和修正体素各自解码得到的网格，报告 F-score@2% 和参考表面召回。真实样本的全局回退及规则冻结后的独立对象验证尚待补齐。
+
+本机已补完核验长柄锅的 C0/C2 原始网格对照。`contact_frypan_local_run02` 中两组落体和放置均稳定，两组推杆均发生接触并完成试验，末态均未满足稳定判据。外部网格与 Ours 待服务器见证和分诊结果。服务器包已在不同目录解压验证两项官方解码计划、两个见证配置和条件解码分支，条件分支使用模拟的作业返回结果。
+
+```bash
+python -m asset2sim.simulation.physx_contact \
+  --spec configs/physics/physx_contact_followup.yaml \
+  --output results/raw/physx_omni/contact_server_followup01
+```
+
+#### 完整服务器批次与回传评测
+
+在已有 10 份历史缓存外，预先选定 4 个独立刚体对象。蜗牛卷尺、三格编织托盘、文件分隔架和烘焙纸盒分别覆盖小型异形体、开口与分隔结构、薄壁和盒状主体。输入视角沿用现有公开 GSO 清单，选样时尚未查看这些对象的 PhysX-Omni 预测。首份成功的官方 VLM 预测冻结后供原始基线和修正组共同使用。参考网格留在本机评测端。分诊照用冻结阈值和弃权规则，有效改写才追加修正解码。
+
+本地打包使用 `asset2sim-physics` 环境和已有首批解压目录。代码与打包目录同步到服务器，服务器使用已配置的模型环境。
+
+```bash
+python -m asset2sim.experiments.physx_voxel_full prepare \
+  --first-bundle .local/physx_omni/voxel_server_batch02 \
+  --output .local/physx_omni/voxel_server_full01
+
+# 在服务器仓库根目录，实验包已同步到 voxel_server_full01
+source /root/autodl-tmp/asset2sim-voxel-env.sh
+bash scripts/run_physx_voxel_server.sh voxel_server_full01 \
+  results/raw/physx_omni/voxel_server_full01
+```
+
+独立样本比首批多一步官方 VLM 推理。其预检检查 `configs/physics/physx_omni.yaml` 配置的官方 PhysX-Omni checkpoint、Qwen processor 的离线缓存和 `flash_attn` 导入。预检失败时旧样本的任务仍继续，缺失的独立样本和无法解码的分支保留在 `stages.tsv`。完整队列计划包含 12 次见证生成、4 次独立 VLM 推理和 6 次固定解码，另有最多 6 次由分诊决定是否执行的解码。已有原始网格从本机复用。
+
+2026-12-09 的服务器批次完成了 4/4 个独立对象的 VLM 推理、12/12 个同图见证和 7 次有效解码。首轮失败保留在 `voxel_server_full01` 原始日志中。Box v007 首次解码显存不足，重跑原始与修正两组均使用同一个 CPU offload 设置。见证模型的离线快照解析失败后，通过显式指定主权重和 DINOv2 的本地路径恢复。4090 上 Mug 修正、Box 原始、Box 修正解码分别耗时 250.1、311.6、347.2 s，峰值预留显存分别为 19,788、8,480、8,378 MiB。时间包括官方 Decoder 的后处理和网格导出，Mug 和 Box 的显存条件不同。
+
+无卡回传后，已按 SHA-256 核对归档，并检查 7 份解码资产、4 份新增冻结预测、12 份见证及 6 份服务器分诊报告。原始尝试、恢复批次和见证重跑结果分开保存，通过 `results/raw/physx_omni/voxel_server_full01/return_sources.json` 绑定到同一评测入口。下列命令生成 14 份缓存的四态覆盖表、11 个网格样本的几何指标及固定物性接触矩阵。Safe、Microwave 和 T-shirt 只计入覆盖表的静态审计。
+
+```bash
+python -m asset2sim.experiments.physx_voxel_full evaluate \
+  --run results/raw/physx_omni/voxel_server_full01 \
+  --output results/raw/physx_omni/voxel_full_evaluation01
+```
+
+#### 按结构错误类型复核覆盖范围
+
+局部编辑现在独立评估只删件、只修局部几何和二者组合。三组共享同一配准、原始体素基线及覆盖规则。通过局部证据和覆盖检查的候选按最弱见证上的 F-score 增益选择，增益相同时优先改动较少的候选。单刚体回退仍检查深度分歧、正确部件的保留风险，以及留出见证上的改进。封盖专用拟合保留为局部修复的一个分支。
+
+```bash
+python -m asset2sim.experiments.physx_voxel_batch \
+  --spec configs/evaluation/physx_voxel_coverage.yaml \
+  --output results/raw/physx_omni/voxel_coverage_recheck
+```
+
+`voxel_coverage_run01` 包含 10 份缓存、9 个对象，按错误类型及样本角色保存有效、放行、改写、弃权与失败的数量。Mug、Box v004 和 Hammer 是开发样本，Box v007 是同一开发对象的另一视角。Bottle、Bowl 和核验长柄锅是已有的回顾性保护对照。三个铰接或柔性样本单列静态审计。结果为 1 份局部改写、1 份放行、8 份弃权。该历史批次中的删件与整体回退仅有合成测试证据，当时尚无独立对象。后续完整批次的实测见下节。
+
+#### 回传后配对结果
+
+[覆盖结果](../../results/raw/physx_omni/voxel_full_evaluation01/coverage/coverage.csv)包含 14 份缓存、13 个对象。Box 的两个视角属于同一对象。14/14 份缓存的审计均成功并产出有效结果。分诊有效性表示规则执行和证据记录有效，改写及物理试验的有效性分别统计。
+
+| 样本角色 | 计划缓存 | 放行 | 局部改写 | 单刚体回退 | 弃权 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 开发样本，Mug、Box v004、Hammer | 3 | 0 | 1 | 0 | 2 |
+| 开发对象的另一视角，Box v007 | 1 | 0 | 1 | 0 | 0 |
+| 回顾性保护，Bowl、Bottle、核验长柄锅 | 3 | 1 | 0 | 0 | 2 |
+| 实验范围审计，Safe、Microwave、T-shirt | 3 | 0 | 0 | 0 | 3 |
+| 冻结规则后的独立对象 | 4 | 0 | 0 | 0 | 4 |
+| 合计 | 14 | 1 | 2 | 0 | 11 |
+
+四个独立对象均完成官方 VLM、原始解码与分诊，使用同图的 SF3D 和 SPAR3D 网格。卷尺被预测为指尖陀螺并声明转动组，编织托盘被预测为带盖篮并声明滑动组，两例进入静态审计。文件分隔架因见证不一致弃权。烘焙纸盒的见证互验通过，但局部改写证据不足。四例的最终改写率为 0/4。Box v004 因三份见证的厚长比范围为 0.141–0.530，触发厚度保护，保留原预测。
+
+[最终网格评分](../../results/raw/physx_omni/voxel_full_evaluation01/decoded_geometry.csv)的主指标使用整件最长边归一化、90° 旋转搜索和刚体 ICP，每侧面积采样 10,000 点，主结果用种子 195。参考网格只用于后验评分。原始网格有效 11/11，Ours 有效 3/11，其中两例有实际改写，一例复用放行网格，八例弃权保留为跳过。
+
+| 对象 | F-score@2%，原始 → 修正 | 参考表面召回@2%，原始 → 修正 | 实际改动 |
+| --- | ---: | ---: | --- |
+| Mug v005 | 0.2006 → 0.2990 | 0.2000 → 0.2881 | 去掉 936 个封盖体素，体素把手原样保留 |
+| Box v007 | 0.7678 → 0.8161 | 0.7474 → 0.8004 | 删去原 ID 2–5 的四个拉链部件，保留两组提手体素和主体，仍为 Travel Bag |
+| Bowl v008 | 0.4274 → 0.4274 | 0.3492 → 0.3492 | 原样放行，直接复用原网格 |
+
+`fixed_original_alignment.csv` 给修正网格沿用原始网格的全部变换，使用 195、196、197 三个表面采样种子。Box 的 F-score@2% 仍提高 4.4–4.6 个百分点。Mug 提高 0.6–1.2 个百分点，主指标的增益对配准敏感。
+
+[接触矩阵](../../results/raw/physx_omni/voxel_full_evaluation01/contact/contact_summary.csv)完成了 44 个计划条件的统计。每个刚体样本的容器探针或三项动态测试按整条件判断有效性。
+
+| 条件 | 计划 | 执行完成 | 有效 | 执行完成但无效 | 跳过 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| B0，原始网格 C0 | 11 | 11 | 7 | 4 | 0 |
+| B1，原始网格 C2 | 11 | 11 | 8 | 3 | 0 |
+| B2，SF3D 直出 C2 | 11 | 11 | 7 | 4 | 0 |
+| Ours，分诊后网格 C2 | 11 | 3 | 3 | 0 | 8 |
+| 合计 | 44 | 36 | 25 | 11 | 8 |
+
+11 个无效条件中，10 个在推动前等待稳定超时，文件分隔架 B1 的推杆未接触目标。Ours 的 8 个跳过均由弃权产生。3 个有效条件包含 Mug 和 Box 的改写，以及 Bowl 放行后复用 B1。Bowl 保持原网格，仅从 C0 换成 C2，球中心进入深度由 0 增至 30.7 mm，首次接触高度误差由 76.0 降至 30.5 mm。这一对照量化了单独更换碰撞分解的效果。
+
+Mug 的四条件探针均有效。球中心进入网格顶部以下的深度在 B0、B1、B2、Ours 分别为 0、0、89.9、181.0 mm，参考网格为 87.7 mm。首次接触高度相对参考的绝对误差分别为 145.0、146.0、23.5、50.5 mm。B1 显示更换碰撞分解无法打开原模型的封口。Ours 允许探针进入，但深度超过参考约 93 mm。直接对三角面测得修正网格进入深度 183.5 mm，表明过深在碰撞编译前已经存在。这条轴线的探针结果支持开口改善，杯腔深度仍有明显误差。记录在 `contact_priority_gso_mug_v005/` 和 `mug_decoded_triangle_probe.json`。
+
+Box v007 的四条件落体、放置、推动共 12/12 个试验完成。B1 和 Ours 均稳定，放置末态倾角分别为 0.040° 和 0.377°，参考网格 C2 为 0.345°。物体在推动方向的位移分别为 88.16 和 87.73 mm，参考为 87.74 mm。推动旋转分别为 4.37° 和 2.15°，参考为 4.11°。因此放置倾角与推移更接近参考，推转误差却增大。参考网格落体在该窗口内未达到稳定判据。Box 的证据支持去除与保留部件完全重叠的预测拉链后改善形状，并呈现混合的动态变化。记录在 `contact_priority_gso_box_v007/` 与 `contact_box_reference/`。
+
+两次真实改写均提高了最终网格的对齐几何分数。Mug 的探针结果还验证了局部开口变化能够传到碰撞体，Box 的动态指标则有不同方向的变化。接触对照固定物性为 0.10 kg、摩擦系数 0.5、最长边 0.20 m，结果只支持比较几何干预效果。单刚体回退在本轮真实对象中触发 0 次，真实质量、摩擦和绝对尺度没有实测恢复结果。
+
+#### SPAR3D 优先的见证消融
+
+在 `voxel_full_evaluation01/spar3d_priority_cpu01/` 复用同图网格和冻结预测。首先让 SPAR3D 作为配准锚，将两见证的 F-score@5% 门槛从 0.70 降到 0.60，并测试以 SPAR3D 单独提出局部改写候选。单见证诊断阻止单刚体回退。随后以 0.45 门槛运行双见证分诊，确认长柄锅和文件分隔架进入后续判据时的结果。0.45 是诊断时选取的阈值，正式配置维持 0.70。参考网格只用于事后评分。
+
+长柄锅与文件分隔架的见证互验分数分别为 0.495 和 0.542。0.45 允许两者进入后续分诊，分别因厚度分歧和留出见证未支持回退而弃权。烘焙纸盒的互验分数已经为 1.000，仍因局部编辑证据不足弃权。仅用 SPAR3D 的局部候选同样没有改写这 3 份缓存。卷尺和编织托盘受运动组规则限制，未复测。
+
+Box v007 用作原规则已成功的对照。SPAR3D 作为锚只提出 10 格刻蚀，单用 SPAR3D 时只提出 8 格刻蚀。两组候选均保留了原规则删去的四个拉链部件。沿用原始体素配准后，两个候选的参考 F-score@2% 均与原值约 0.7957 相当。SPAR3D 的独立网格分数在长柄锅和文件分隔架上较高，SF3D 在 Box v007 上较高，烘焙纸盒两者持平。该比较使用参考网格事后评分，不能据此逐样本指定见证。[消融原始表](../../results/raw/physx_omni/voxel_full_evaluation01/spar3d_priority_cpu01/summary.csv)
+
+讨论中提出的另一种分工是用 SPAR3D 生成局部候选，再让 SF3D 检查候选区域的反证，允许两模型在改动以外的区域存在分歧。本轮完成的是全局一致性门槛和单见证候选的消融。局部反证分工尚无实现或实测，整件替换仍应有留出证据。消融没有进入 GPU 解码，也不改变原分诊规则。
+
+#### 实验结论
+
+本次实验支持保留带弃权机制的免训练局部修正。它在开发样本 Mug 和同一开发对象的另一视角 Box v007 上实现了两种可复核的改善。Mug 恢复开口通行，但杯腔深度误差仍明显。Box 去除四个预测拉链并提高表面覆盖，但两组错误提手和旅行包类别仍保留。Bowl 的对照显示碰撞分解本身可以带来接触收益。4 个独立对象未改写，较宽松的见证规则也未提供新的可验证修复。至此结束本轮实验，已验证的结论限于这两类局部修正及规定的接触条件。
+
 ### 环境、命令与物性
 
 #### 安装和运行
