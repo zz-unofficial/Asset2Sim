@@ -1,32 +1,67 @@
 ---
+import { isChinese, translator } from '../research/language';
+const zh = isChinese(Astro.url.pathname);
+const t = translator(zh);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const tasks = [
-  { id: 'put_the_bowl_on_the_plate', title: 'Put the bowl on the plate' },
-  { id: 'put_the_bowl_on_the_stove', title: 'Put the bowl on the stove' },
-  { id: 'put_the_bowl_on_top_of_the_cabinet', title: 'Put the bowl on top of the cabinet' },
-  { id: 'put_the_wine_bottle_on_the_rack', title: 'Put the wine bottle on the rack' },
-  { id: 'put_the_wine_bottle_on_top_of_the_cabinet', title: 'Put the wine bottle on top of the cabinet' },
+  { id: 'put_the_bowl_on_the_plate', title: t("Put the bowl on the plate", "把碗放到盘子上") },
+  { id: 'put_the_bowl_on_the_stove', title: t("Put the bowl on the stove", "把碗放到炉灶上") },
+  { id: 'put_the_bowl_on_top_of_the_cabinet', title: t("Put the bowl on top of the cabinet", "把碗放到柜顶") },
+  { id: 'put_the_wine_bottle_on_the_rack', title: t("Put the wine bottle on the rack", "把酒瓶放到酒架上") },
+  { id: 'put_the_wine_bottle_on_top_of_the_cabinet', title: t("Put the wine bottle on top of the cabinet", "把酒瓶放到柜顶") },
 ];
 const demos = [
-  { file: 'hammer_grasps.mp4', label: 'Center of mass & grasp balance', title: 'Hammer grasping', description: 'Grasp the hammer at different positions to observe balance during lifting.' },
-  { file: 'bottle_interaction.mp4', label: 'Collision & rolling', title: 'Bottle interaction', description: 'Tip the bottle over, then push it from the side to observe rolling.' },
-  { file: 'cabinet_open.mp4', label: 'Articulated mechanisms', title: 'Cabinet door', description: 'Move the generated cabinet door through its hinge using the robot.' },
-  { file: 'folding_chair.mp4', label: 'Articulated mechanisms', title: 'Folding chair', description: 'Grip the seat, fold it up, and return it to its starting position.' },
+  { file: 'hammer_grasps.mp4', label: t("Center of mass & grasp balance", "质心与抓取平衡"), title: t("Hammer grasping", "抓取锤子"), description: t("Grasp the hammer at different positions to observe balance during lifting.", "在不同位置夹住锤子，观察抬升时的平衡。") },
+  { file: 'bottle_interaction.mp4', label: t("Collision & rolling", "碰撞与滚动"), title: t("Bottle interaction", "瓶子交互"), description: t("Tip the bottle over, then push it from the side to observe rolling.", "先碰倒瓶子，再从侧面推它，观察滚动。") },
+  { file: 'cabinet_open.mp4', label: t("Articulated mechanisms", "铰接机构"), title: t("Cabinet door", "柜门"), description: t("Move the generated cabinet door through its hinge using the robot.", "用机械臂拨动生成柜门，观察铰链运动。") },
+  { file: 'folding_chair.mp4', label: t("Articulated mechanisms", "铰接机构"), title: t("Folding chair", "折叠椅"), description: t("Grip the seat, fold it up, and return it to its starting position.", "夹住椅座，折起后放回初始位置。") },
 ];
 ---
-<section class="showcase not-prose full-bleed" id="demonstrations">
-  <div class="showcase-wrap">
-    <p class="showcase-kicker">ROBOTIC INTERACTION</p>
-    <div class="showcase-heading"><div><h2>Assets in action<span>.</span></h2><p>Explore zero-shot transfer to LIBERO-Goal and physical interactions with generated assets.</p></div></div>
-    <div class="showcase-title"><div><span class="showcase-label">ZERO-SHOT TRANSFER</span><h3>LIBERO-Goal tasks</h3><p class="showcase-description">A frozen Cosmos Policy controls the robot to complete five tasks with transferred generated assets. Each video compares the original LIBERO scene with the asset-transfer scene.</p></div><div class="showcase-nav"><button type="button" data-direction="-1" aria-label="Previous task">←</button><button type="button" data-direction="1" aria-label="Next task">→</button></div></div>
-    <div class="showcase-player"><video id="transfer-video" src={`${base}/research/videos/zero-shot/${tasks[0].id}.mp4`} muted playsinline controls preload="metadata" aria-label={tasks[0].title}></video><div class="showcase-caption"><span>LIBERO-Goal</span><strong id="transfer-title">{tasks[0].title}</strong><span id="transfer-count">01 / 05</span></div></div>
-    <div class="showcase-tasks" role="group" aria-label="Choose a LIBERO task">{tasks.map((task, index) => <button type="button" data-task={index} data-src={`${base}/research/videos/zero-shot/${task.id}.mp4`} aria-pressed={index === 0 ? 'true' : 'false'}>{task.title}</button>)}</div>
-    <div class="showcase-title physical-title"><div><span class="showcase-label">PHYSICAL INTERACTION</span><h3>Robot and generated assets</h3><p class="showcase-description">The robot interacts with generated assets to demonstrate grasp balance, collision, rolling, and articulated motion.</p></div></div>
-    <div class="physical-grid">{demos.map(demo => <article><video src={`${base}/research/videos/physical/${demo.file}`} muted playsinline loop preload="metadata" aria-label={demo.title}></video><div><span>{demo.label}</span><h4>{demo.title}</h4><p>{demo.description}</p></div></article>)}</div>
-  </div>
-</section>
+<section class="showcase project-section not-prose full-bleed" id="demonstrations">
+ <div class="showcase-wrap">
+   <nav class="showcase-top" aria-label={t("Project navigation", "项目导航")}>
+     <a class="showcase-brand" href="#demonstrations">Asset2Sim</a>
+     <div class="showcase-links">
+       <a href="#research-question">{t("Overview", "研究概览")}</a>
+       <a href="#visual-benchmark">{t("3D reconstruction", "三维重建")}</a>
+       <a href="#mesh-to-simulation">{t("Physical assets", "物理资产")}</a>
+       <a href="#contact-experiments">{t("Contact tests", "接触实验")}</a>
+       <a href="#structural-repair">{t("Structural repair", "结构修复")}</a>
+       <a href="#interactive-demo">{t("Interactive demo", "交互演示")}</a>
+     </div>
+     <div class="showcase-actions">
+       <a href="https://github.com/zz-unofficial/Asset2Sim">GitHub ↗</a>
+       <a class="language-toggle" data-language-switch href={zh ? `${base}/` : `${base}/zh/`} hreflang={zh ? "en" : "zh-CN"} lang={zh ? "en" : "zh-CN"}>{zh ? "English" : "中文"}</a>
+     </div>
+   </nav>
+   <header class="showcase-heading">
+     <h1>
+       <span>{t("Native 3D Assets for Physical Interaction:", "面向物理交互的原生三维资产：")}</span>
+       <span class="showcase-subtitle">{t("Asset Generation, Local Editing, and Validation in Robot Simulation", "资产生成、局部编辑与机器人仿真验证")}</span>
+     </h1>
+   </header>
+   <div class="showcase-feature">
+     <div class="showcase-intro">
+       <p class="project-section-kicker">{t("Zero-shot transfer", "零样本迁移")}</p>
+       <h2 class="project-section-title">{t("Can a robot use a bowl made from one image?", "机器人能用单张图生成的碗完成任务吗？")}</h2>
+       <p>{t("We replace the original bowl in LIBERO-Goal with a generated one. The robot runs the same Cosmos Direct Policy before and after we preserve the bowl opening in the collision geometry and recompute its inertia.", "我们把 LIBERO-Goal 里的原生碗换成生成碗。沿用同一个 Cosmos Direct Policy，比较保留碗口和重算惯量前后的操作结果。")}</p>
+       <div class="showcase-result"><strong>0/30 <span>→</span> 25/30</strong><p>{t("Successful trials with the generated bowl, before and after physical adaptation.", "生成碗在物理适配前后的成功次数。")}</p></div>
+     </div>
+     <div class="showcase-screen">
+       <div class="showcase-title"><div><h2>{t("Zero-shot transfer in LIBERO-Goal", "LIBERO-Goal 零样本迁移")}</h2><p class="showcase-description">{t("Original and generated assets, side by side.", "原生资产与生成资产的并排对照。")}</p></div><div class="showcase-nav"><button type="button" data-direction="-1" aria-label={t("Previous task", "上一个任务")}>←</button><button type="button" data-direction="1" aria-label={t("Next task", "下一个任务")}>→</button></div></div>
+   <div class="showcase-player"><video id="transfer-video" src={`${base}/research/videos/zero-shot/${tasks[0].id}.mp4`} muted playsinline controls preload="metadata" aria-label={tasks[0].title}></video><div class="showcase-caption"><span>LIBERO-Goal</span><strong id="transfer-title">{tasks[0].title}</strong><span id="transfer-count">01 / 05</span></div></div>
+   <div class="showcase-tasks" role="group" aria-label={t("Choose a LIBERO task", "选择 LIBERO 任务")}>{tasks.map((task, index) =><button type="button" data-task={index} data-src={`${base}/research/videos/zero-shot/${task.id}.mp4`} aria-pressed={index === 0 ? 'true' : 'false'}>{task.title}</button>)}</div>
+     </div>
+   </div>
+   <div class="showcase-title project-section-break"><div><p class="project-section-kicker">{t("Physical interaction", "物理交互")}</p><h2 class="project-section-title">{t("Grasp, push, and articulate", "抓取、推动与关节运动")}</h2><p class="showcase-description">{t("Four examples of how shape, mass, and joints show up in robot interactions.", "四个例子展示形状、质量分布和关节如何影响机器人交互。")}</p></div></div>
+   <div class="physical-grid">{demos.map(demo =><article><video src={`${base}/research/videos/physical/${demo.file}`} muted playsinline loop preload="metadata" aria-label={demo.title}></video><div><span>{demo.label}</span><h4>{demo.title}</h4><p>{demo.description}</p></div></article>)}</div>
+ </div></section>
 <script>
   const section = document.querySelector<HTMLElement>('#demonstrations')!;
+  const languageSwitch = section.querySelector<HTMLAnchorElement>('[data-language-switch]')!;
+  languageSwitch.addEventListener('click', () => {
+    languageSwitch.hash = window.location.hash;
+  });
   const player = section.querySelector<HTMLVideoElement>('#transfer-video')!;
   const buttons = [...section.querySelectorAll<HTMLButtonElement>('[data-task]')];
   const title = section.querySelector<HTMLElement>('#transfer-title')!;
@@ -77,5 +112,45 @@ const demos = [
   document.addEventListener('visibilitychange', updatePlayback);
 </script>
 <style>
-.showcase{background:#f6f7f4;color:#17251d;padding:64px 24px 80px;font-family:system-ui,sans-serif}.showcase-wrap{max-width:1320px;margin:auto}.showcase-kicker{border-top:1px solid #bdc8be;padding-top:14px;color:#47735c;font-size:13px;font-weight:700;letter-spacing:.12em}.showcase-heading{margin:34px 0 50px}.showcase-heading h2{font-size:clamp(38px,5vw,64px);font-weight:650;letter-spacing:-.055em;line-height:1;margin:0}.showcase-heading h2 span{color:#71a67c}.showcase-heading p{font-size:16px;color:#69746d;line-height:1.6;margin:16px 0 0}.showcase-title{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}.showcase-label{font-size:12px;letter-spacing:.12em;font-weight:700;color:#718077}.showcase-description{font-size:15px;line-height:1.6;color:#69746d;max-width:850px;margin:10px 0 0}.showcase-title h3{font-size:clamp(25px,3vw,36px);letter-spacing:-.035em;margin:8px 0 0}.showcase-nav{display:flex;gap:8px}.showcase-nav button,.showcase-tasks button{border:1px solid #d5e0d6;border-radius:8px;background:#fff;color:#405b49;cursor:pointer}.showcase-nav button{font-size:20px;padding:8px 15px}.showcase-player{overflow:hidden;border:1px solid #dce3dd;border-radius:14px;background:#fff}.showcase-player video{display:block;width:100%;max-height:630px;aspect-ratio:16/9;object-fit:contain;background:#111}@keyframes task-enter{from{opacity:.3;transform:translateX(2%)}to{opacity:1;transform:translateX(0)}}.showcase-player video.task-transition{animation:task-enter .32s ease-out}@media(prefers-reduced-motion:reduce){.showcase-player video.task-transition{animation:none}}.showcase-caption{display:flex;align-items:center;gap:18px;padding:18px 22px}.showcase-caption span{font-size:12px;color:#718077}.showcase-caption span:last-child{margin-left:auto;white-space:nowrap}.showcase-caption strong{font-size:18px}.showcase-tasks{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.showcase-tasks button{font-size:14px;padding:10px 14px;text-align:left}.showcase-tasks button[aria-pressed=true]{background:#203c2c;border-color:#203c2c;color:#fff}.physical-title{margin-top:72px}.physical-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.physical-grid article{overflow:hidden;border:1px solid #dce3dd;border-radius:12px;background:#fff}.physical-grid video{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#151a17}.physical-grid article div{padding:16px}.physical-grid article span{font-size:12px;color:#718077}.physical-grid h4{font-size:17px;margin:6px 0 0;color:#203c2c}.physical-grid article p{font-size:13px;line-height:1.5;color:#69746d;margin:8px 0 0}@media(max-width:900px){.physical-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.showcase{padding:48px 16px 60px}.showcase-caption{flex-wrap:wrap}.showcase-caption strong{font-size:16px}.showcase-tasks button{font-size:13px}.physical-grid{gap:8px}.physical-grid article div{padding:11px}.physical-grid h4{font-size:15px}}
+.showcase{background:#f6f7f4;color:#17251d;padding-inline:24px;padding-top:22px;margin-top:-4rem;font-family:system-ui,sans-serif}
+.showcase-wrap{max-width:1320px;margin:auto}
+.showcase-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "brand sections actions";
+  align-items: center;
+  gap: 12px clamp(18px, 3vw, 42px);
+  padding-bottom: 18px;
+  border-bottom: 1px solid #d0dbd1;
+}
+.showcase-brand { grid-area: brand; font-size: 21px; font-weight: 750; letter-spacing: -.035em; }
+.showcase-links, .showcase-actions { display: flex; align-items: center; font-size: 18px; color: #405b49; }
+.showcase-links { grid-area: sections; justify-content: center; flex-wrap: wrap; gap: 8px clamp(12px, 1.6vw, 24px); }
+.showcase-actions { grid-area: actions; justify-self: end; gap: 14px; white-space: nowrap; }
+.showcase-top a { text-decoration: none; }
+.showcase-links a { padding: 4px 0; }
+.showcase-top a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.showcase-top .language-toggle { padding: 5px 11px; border: 1px solid #b6cbbd; border-radius: 7px; font-weight: 650; }
+.showcase-heading{padding:clamp(36px,6vw,84px) 0 clamp(26px,4vw,54px);text-align:center}
+.showcase-heading h1{max-width:1200px;margin:0 auto;font-size:clamp(29px,4.3vw,62px);font-weight:700;line-height:1.2;letter-spacing:-.025em}
+.showcase-heading h1:lang(zh){letter-spacing:normal}
+.showcase-subtitle{display:block;margin:14px auto 0;color:#405b49;font-size:clamp(19px,2.55vw,34px);font-weight:550;line-height:1.35;letter-spacing:normal}
+.showcase-feature{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(24px,4vw,64px);align-items:center}
+.showcase-intro p:not(.project-section-kicker){color:#4e5c53;font-size:16px;line-height:1.65;margin:14px 0 0}
+.showcase-result{margin-top:26px;padding:13px 0 0;border-top:1px solid #d0dbd1}
+.showcase-result strong{font-size:clamp(28px,3vw,42px);letter-spacing:-.035em;color:#203c2c;font-variant-numeric:tabular-nums}
+.showcase-result strong span{color:#47735c}
+.showcase-result p{margin:3px 0 0;font-size:13px}
+.showcase-title{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.showcase-title h2:not(.project-section-title){font-size:clamp(19px,2vw,25px);letter-spacing:-.025em;line-height:1.2;margin:0}
+.showcase-description{font-size:14px;line-height:1.55;color:#526257;margin:6px 0 0}
+@media(max-width:850px){.showcase-feature{grid-template-columns:1fr}}
+@media (max-width: 1180px) {
+  .showcase-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand actions" "sections sections";
+  }
+  .showcase-links { justify-content: flex-start; }
+}
+.showcase-nav{display:flex;gap:8px}.showcase-nav button,.showcase-tasks button{border:1px solid #d5e0d6;border-radius:8px;background:#fff;color:#405b49;cursor:pointer}.showcase-nav button{font-size:20px;padding:8px 15px}.showcase-player{overflow:hidden;border:1px solid #dce3dd;border-radius:14px;background:#fff}.showcase-player video{display:block;width:100%;max-height:630px;aspect-ratio:16/9;object-fit:contain;background:#111}@keyframes task-enter{from{opacity:.3;transform:translateX(2%)}to{opacity:1;transform:translateX(0)}}.showcase-player video.task-transition{animation:task-enter .32s ease-out}@media(prefers-reduced-motion:reduce){.showcase-player video.task-transition{animation:none}}.showcase-caption{display:flex;align-items:center;gap:18px;padding:12px 16px}.showcase-caption span{font-size:12px;color:#718077}.showcase-caption span:last-child{margin-left:auto;white-space:nowrap}.showcase-caption strong{font-size:18px}.showcase-tasks{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.showcase-tasks button{font-size:13px;padding:7px 10px;text-align:left}.showcase-tasks button[aria-pressed=true]{background:#203c2c;border-color:#203c2c;color:#fff}.physical-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.physical-grid article{overflow:hidden;border:1px solid #dce3dd;border-radius:12px;background:#fff}.physical-grid video{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#151a17}.physical-grid article div{padding:16px}.physical-grid article span{font-size:12px;color:#718077}.physical-grid h4{font-size:17px;margin:6px 0 0;color:#203c2c}.physical-grid article p{font-size:13px;line-height:1.5;color:#69746d;margin:8px 0 0}@media(max-width:900px){.physical-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.showcase{padding-inline:16px;padding-top:20px}.showcase-caption{flex-wrap:wrap}.showcase-caption strong{font-size:16px}.showcase-tasks button{font-size:13px}.physical-grid{gap:8px}.physical-grid article div{padding:11px}.physical-grid h4{font-size:15px}}
 </style>

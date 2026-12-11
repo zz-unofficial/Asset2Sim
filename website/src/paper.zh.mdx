@@ -1,0 +1,58 @@
+---
+title: Asset2Sim
+description: 从三维生成资产到物理仿真与机器人交互。
+favicon: favicon.svg
+theme: light
+---
+
+import RobotDemo from './components/RobotDemo.astro';
+import GenerationResults from './components/GenerationResults.astro';
+import PhysXResults from './components/PhysXResults.astro';
+import ProjectShowcase from './components/ProjectShowcase.astro';
+import ResearchSection from './components/ResearchSection.astro';
+import ReconstructionMethods from './components/ReconstructionMethods.astro';
+import BowlEvidence from './components/BowlEvidence.astro';
+
+<ProjectShowcase />
+
+<ResearchSection id="research-question" label="研究概览" title="面向机器人仿真的三维重建">
+  <p>Asset2Sim 把单图重建接入机器人仿真。我们评测生成网格的几何与材质，并研究怎样为网格构建碰撞体、赋予物性和保留关节。</p>
+  <p>我们比较两条资产准备路线：为重建网格补建物理表示，以及直接从图像生成部件与物性。接触和抓取实验用于检验两条路线产生的资产。</p>
+  <BowlEvidence slot="evidence" />
+</ResearchSection>
+
+<ResearchSection id="visual-benchmark" layout="stacked" label="生成方法" title="单图三维重建方法">
+  <p>SF3D 采用三平面，SPAR3D 使用点云，TRELLIS.2 使用稀疏体素。三种模型使用相同输入，在 GSO32 上比较对齐后的几何与新视角，在 ABO6 上用固定光照比较 PBR 材质。</p>
+  <ReconstructionMethods slot="evidence" />
+</ResearchSection>
+
+<GenerationResults />
+
+<ResearchSection id="mesh-to-simulation" label="资产准备" title="网格的物理适配" figure="PhysX-Omni 原论文图 2：物性推断、部件几何解码与仿真资产导出。" images={[{file: "methods/physx-omni-fig2-overview.png", alt: "PhysX-Omni 从单张图像推断物性并逐部件生成几何的流程。", width: 1545, height: 758}]}>
+  <p>对于三种模型导出的网格，我们保留原始贴图用于渲染，并单独准备碰撞网格。统一坐标和尺寸、合并 UV 接缝处的重合顶点后，分别构建单凸包和 CoACD 凸组件，再逐个加载到 MuJoCo。刚体的质量、质心和惯量由包围盒近似或网格积分估计。</p>
+  <p>另一条路线由 PhysX-Omni 从输入图像预测部件、材料属性和连接关系，再解码部件体素，导出网格、URDF 与 MJCF。我们用刚体、铰接和柔性物体检验这条生成路线。</p>
+</ResearchSection>
+
+<PhysXResults />
+
+<ResearchSection id="contact-experiments" layout="contact" label="接触实验" title="圆环编辑的接触验证" figure="左侧是原始圆环，右侧是缩孔后的圆环。上排展示带纹理网格，下排展示 CoACD 碰撞组件。" images={[{file: "ring-collision.png", alt: "圆环编辑前后的网格与彩色凸碰撞组件。", width: 800, height: 860}]}>
+  <p>导出物理资产后，我们用受控接触实验检验局部结构。先在 SPAR3D 的点云里缩小圆环开口，再分别为编辑前后的网格构建 CoACD 碰撞体，用同一个半径 44 mm 的球探针测试。</p>
+  <dl className="probe-comparison"><div><dt>原始中心间隙 · 49.05 mm</dt><dd>3/3 次通过</dd></div><div><dt>缩孔后中心间隙 · 39.26 mm</dt><dd>3/3 次阻挡</dd></div></dl>
+  <p>同样的探针测试也用于检查生成容器的开口。</p>
+</ResearchSection>
+
+<ResearchSection id="structural-repair" layout="repair" label="免训练修复" title="定位并修复杯口封盖" figure="同视角渲染的杯体体素。橙色是被移除的 936 格封盖。修复前后都用逐部件 CoACD，MuJoCo 探针进入深度从 0 mm 增至 181 mm。" images={[{file: "mug-repair-before.webp", title: "原始预测 · 杯口封闭", alt: "实际预测的杯体体素，橙色封盖覆盖杯口。", width: 640, height: 600}, {file: "mug-repair-after.webp", title: "局部修复 · 杯腔打开", alt: "同视角下的修复后杯体，只移除橙色封盖的体素，露出杯腔。", width: 640, height: 600}]}>
+  <p>我们先用探针区分错误发生在哪一步。生成碗的网格本来有开口，换成逐部件 CoACD 后探针就能进入。马克杯换用同样的碰撞分解仍然完全受阻，回查发现封盖已经出现在解码前的预测体素中。</p>
+  <p>我们最初尝试用输入图的二维轮廓筛查多余结构。杯口封盖落在杯身轮廓内部，投影无法判断那里有没有空腔。于是我们对齐同一张图的独立三维重建，用不同模型共同确认封盖上方无遮挡、下方有空腔。</p>
+  <p>确认后，只删除封盖体素，保留杯壁和把手，再用原来的解码器生成网格。最后在同一套碰撞分解下重测探针，检验去除封盖是否真正改变了接触。</p>
+</ResearchSection>
+
+<ResearchSection id="part-repair" layout="repair" label="免训练修复" title="双模型体素修复" figure="四个橙色拉链被移除，主体和两组提手保留，类别仍为旅行包。重解码后，F-score@2% 由 0.7678 升至 0.8161，表面召回由 0.7474 升至 0.8004。" images={[
+  {file: "box-repair-before.webp", title: "原始预测 · 旅行包，7 个部件", alt: "原始网格及局部放大。橙色标出冗余拉链。", width: 640, height: 620},
+  {file: "box-repair-after.webp", title: "局部修复 · 旅行包，3 个部件", alt: "同视角的重解码网格及相同位置的局部放大，四个冗余拉链已移除。", width: 640, height: 620}
+]}>
+  <p>杯口封盖和冗余部件都可能藏在物体轮廓内，二维投影只能看到外边界。我们用 SF3D 和 SPAR3D 独立重建同一张图，对齐两份网格后，检查待修体素是否填住空腔，或与保留部件重叠。</p>
+  <p>PhysX-Omni 把侧视的包装盒识别成旅行包。四个预测拉链与保留结构完全重叠，删去它们后，两份见证的表面覆盖都保持原值。我们因此只改写这四个部件，再用原解码器生成网格。</p>
+</ResearchSection>
+
+<RobotDemo />

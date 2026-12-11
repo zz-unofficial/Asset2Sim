@@ -1,0 +1,40 @@
+---
+import { isChinese, translator } from '../research/language';
+const t = translator(isChinese(Astro.url.pathname));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const frames = [
+  { src: 'physx/gso_bowl_v008/input.png', label: t("Single image", "单张图像"), note: t("The image supplied to PhysX-Omni.", "输入 PhysX-Omni 的图像。") },
+  { src: 'figures/bowl-reconstruction.png', label: t("Generated asset", "生成资产"), note: t("The reconstructed bowl, viewed from its opening.", "从开口方向观察重建的碗。") },
+  { src: 'figures/bowl-policy-frame.webp', label: t("Robot execution", "机器人操作"), note: t("The generated bowl in the LIBERO-Goal rollout.", "LIBERO-Goal 策略执行中的生成碗。") },
+];
+---
+
+<figure class="workflow-evidence">
+  <div class="evidence-grid">
+    {frames.map(frame => (
+      <div class="evidence-frame">
+        <img src={`${base}/research/${frame.src}`} alt={frame.note} loading="lazy" decoding="async" />
+        <strong>{frame.label}</strong>
+        <span>{frame.note}</span>
+      </div>
+    ))}
+  </div>
+  <figcaption>{t("The same bowl from input to rollout. Between reconstruction and execution, we prepare the collision surfaces and estimate mass and inertia.", "同一个碗从图像输入到策略执行。重建后，我们构建碰撞表面并估计质量与惯量。")}</figcaption>
+</figure>
+
+<style>
+  .workflow-evidence { margin: 0; min-width: 0; }
+  .evidence-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+  .evidence-frame { padding: 9px 9px 12px; border: 1px solid #dce5dd; background: #fff; border-radius: 12px; }
+  .evidence-frame img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: #eef2ee; border-radius: 7px; }
+  .evidence-frame strong,.evidence-frame span { display: block; margin: 8px 4px 0; }
+  .evidence-frame strong { font-size: 15px; }
+  .evidence-frame span, figcaption { font-size: 13px; color: #526257; line-height: 1.5; }
+  figcaption { margin-top: 12px; }
+  @media(max-width: 490px) {
+    .workflow-evidence .evidence-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+    .evidence-frame { padding: 5px; }
+    .evidence-frame strong { font-size: 12px; }
+    .evidence-frame span { display: none; }
+  }
+</style>

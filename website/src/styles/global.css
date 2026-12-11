@@ -25,6 +25,7 @@ html {
 
 :root {
   --maximum-text-width: 50rem;
+  --project-section-gap: clamp(48px, 6vw, 84px);
   --minimum-inline-margin: 1.5rem;
   --actual-inline-margin: max(
     var(--minimum-inline-margin),
@@ -40,6 +41,35 @@ main {
 .full-bleed,
 main .katex-display {
   margin-inline: calc(var(--actual-inline-margin) * -1);
+}
+
+.project-section {
+  padding-block: calc(var(--project-section-gap) / 2);
+}
+
+.project-section-break {
+  margin-block-start: var(--project-section-gap);
+}
+
+.project-section-kicker {
+  margin: 0 0 12px;
+  color: #356354;
+  font-family: var(--font-noto-sans, system-ui), system-ui, sans-serif;
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.project-section-title {
+  margin: 0;
+  color: #17251d;
+  font-family: Georgia, "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+  font-size: clamp(40.5px, 4.2vw, 58.5px);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: normal;
 }
 
 .katex-display {

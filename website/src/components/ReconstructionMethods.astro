@@ -1,0 +1,115 @@
+---
+import { isChinese, translator } from '../research/language';
+
+const t = translator(isChinese(Astro.url.pathname));
+const figures = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/research/figures/methods`;
+const methods = [
+  {
+    name: 'SF3D',
+    image: 'sf3d-fig3-overview.png',
+    source: 'https://arxiv.org/abs/2408.00653',
+    figure: 3,
+    description: t(
+      'Predicts triplane features from the input image, then extracts a mesh with UV coordinates and material maps.',
+      '从图像预测三平面特征，再提取网格并生成 UV 与材质贴图。',
+    ),
+  },
+  {
+    name: 'SPAR3D',
+    image: 'spar3d-fig2-overview.png',
+    source: 'https://openaccess.thecvf.com/content/CVPR2025/papers/Huang_SPAR3D_Stable_Point-Aware_Reconstruction_of_3D_Objects_from_Single_Images_CVPR_2025_paper.pdf#page=3',
+    figure: 2,
+    description: t(
+      'Samples a sparse 3D point cloud first, then combines it with the image to reconstruct a textured mesh.',
+      '先采样稀疏三维点云，再结合输入图像重建带纹理的网格。',
+    ),
+  },
+  {
+    name: 'TRELLIS.2',
+    image: 'trellis2-fig3-o-voxel.png',
+    source: 'https://openaccess.thecvf.com/content/CVPR2026/papers/Xiang_Native_and_Compact_Structured_Latents_for_3D_Generation_CVPR_2026_paper.pdf#page=3',
+    figure: 3,
+    description: t(
+      'Uses flow matching with sparse O-Voxels to generate geometry and PBR materials jointly.',
+      '用流匹配生成稀疏 O-Voxel 表示，联合生成几何和 PBR 材质。',
+    ),
+  },
+];
+---
+
+<div class="method-list">
+  {methods.map(method => (
+    <figure>
+      <a class="method-image" href={`${figures}/${method.image}`}>
+        <img src={`${figures}/${method.image}`} alt={t(`${method.name} method diagram`, `${method.name} 方法图`)} loading="lazy" decoding="async" />
+      </a>
+      <figcaption>
+        <div class="method-label">
+          <strong>{method.name}</strong>
+          <a href={method.source}>{t(`Paper · Fig. ${method.figure}`, `原论文 · 图 ${method.figure}`)}</a>
+        </div>
+        <p>{method.description}</p>
+      </figcaption>
+    </figure>
+  ))}
+</div>
+
+<style>
+  .method-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 2vw, 28px);
+    min-width: 0;
+  }
+
+  figure {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    margin: 0;
+  }
+
+  .method-image {
+    display: block;
+    min-width: 0;
+    aspect-ratio: 3 / 2;
+    border: 1px solid #dce5dd;
+    border-radius: 9px;
+    background: #fff;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: inherit;
+  }
+
+  .method-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 10px;
+  }
+
+  .method-label strong {
+    font-size: 18px;
+  }
+
+  .method-label a {
+    font-size: 12px;
+    color: #356354;
+  }
+
+  p {
+    margin: 5px 0 0;
+    color: #455850;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 720px) {
+    .method-list { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  }
+</style>

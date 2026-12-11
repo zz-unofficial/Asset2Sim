@@ -1,0 +1,70 @@
+---
+interface Props {
+  id: string;
+  label: string;
+  title: string;
+  layout?: 'stacked' | 'contact' | 'repair';
+  figure?: string;
+  images?: { file: string; alt: string; width: number; height: number; title?: string }[];
+}
+const { id, label, title, layout, figure, images = [] } = Astro.props;
+const figures = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/research/figures/`;
+---
+<section class:list={['research-story project-section not-prose full-bleed', layout]} id={id} aria-labelledby={`${id}-heading`}>
+  <div class:list={['story-wrap', { 'with-figure': images.length > 0 || Astro.slots.has('evidence') }]}>
+    <div class="story-copy">
+      <p class="project-section-kicker">{label}</p>
+      <h2 class="project-section-title" id={`${id}-heading`}>{title}</h2>
+      <div class="story-body">
+        <slot />
+      </div>
+    </div>
+    <slot name="evidence" />
+    {figure && images.length > 0 && (
+      <figure>
+        <div class="figure-panels">
+          {images.map(image => (
+            <a class="figure-panel" href={figures + image.file}>
+              {image.title && <span class="panel-title">{image.title}</span>}
+              <img src={figures + image.file} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
+            </a>
+          ))}
+        </div>
+        <figcaption>{figure}</figcaption>
+      </figure>
+    )}
+  </div>
+</section>
+
+<style>
+  .research-story {
+    --ink: #172a26;
+    --muted: #455850;
+    padding-inline: 24px;
+    color: var(--ink);
+    background: #f6f7f4;
+  }
+  .story-wrap { max-width: 1320px; margin-inline: auto; }
+  .story-wrap.with-figure { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 76px); align-items: center; }
+  .stacked .story-wrap.with-figure { grid-template-columns: minmax(0, 1fr); gap: clamp(24px, 3vw, 40px); }
+  .story-body > :global(p) { margin: 14px 0 0; font-size: 16px; line-height: 1.65; color: var(--muted); }
+  figure { margin: 0; }
+  .figure-panel { display: flex; flex-direction: column; justify-content: center; min-width: 0; text-decoration: none; border-radius: 14px; overflow: hidden; background: #fff; }
+  .figure-panel img { display: block; width: 100%; height: auto; }
+  .panel-title { padding: 13px 18px 0; color: var(--ink); font-size: 14px; font-weight: 680; }
+  figcaption { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .contact figure { width: min(100%, 392px); justify-self: center; }
+  .contact .story-copy :global(.probe-comparison) { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; max-width: 490px; margin: 26px 0 0; background: #dce5dd; border: 1px solid #dce5dd; border-radius: 12px; overflow: hidden; }
+  .contact .story-copy :global(.probe-comparison div) { padding: 14px 16px; background: #fff; }
+  .contact .story-copy :global(.probe-comparison dt) { color: var(--muted); font-size: 13px; min-height: 2.7em; }
+  .contact .story-copy :global(.probe-comparison dd) { margin: 5px 0 0; font-size: clamp(16px, 2vw, 24px); font-weight: 700; color: #315d42; }
+  .contact .story-copy :global(.probe-comparison div:last-child dd) { color: #8a4c26; }
+  .repair .story-wrap.with-figure { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+  .repair .figure-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .repair .figure-panel { justify-content: flex-start; border: 1px solid #dce5dd; }
+  .repair .panel-title { padding: 12px 10px 0; text-align: center; line-height: 1.4; }
+  @media (max-width: 790px) {
+    .research-story { padding-inline: 16px; }
+    .story-wrap.with-figure, .repair .story-wrap.with-figure { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

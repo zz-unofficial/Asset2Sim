@@ -5,34 +5,54 @@ favicon: favicon.svg
 theme: light
 ---
 
-import Header from './components/Header.astro';
 import RobotDemo from './components/RobotDemo.astro';
 import GenerationResults from './components/GenerationResults.astro';
 import PhysXResults from './components/PhysXResults.astro';
 import ProjectShowcase from './components/ProjectShowcase.astro';
-
-<Header title="Asset2Sim" authors={[]} links={[{name: 'GitHub', url: 'https://github.com/zz-unofficial/Asset2Sim', icon: 'ri:github-fill'}]} />
-
-<nav aria-label="Project sections" className="not-prose flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
-  <a href="#demonstrations">Demonstrations</a><a href="#overview">Overview</a><a href="#method">Method</a><a href="#3d-generation">3D Generation</a><a href="#physics-adaptation">Physics Adaptation</a><a href="#interactive-demo">Interactive Demo</a>
-</nav>
+import ResearchSection from './components/ResearchSection.astro';
+import ReconstructionMethods from './components/ReconstructionMethods.astro';
+import BowlEvidence from './components/BowlEvidence.astro';
 
 <ProjectShowcase />
 
-## Overview
+<ResearchSection id="research-question" label="Study overview" title="Reconstruction for robot simulation">
+  <p>Asset2Sim brings single-image reconstructions into robot simulation. We evaluate geometry and appearance and study how to build collision shapes, assign physical properties, and preserve joints.</p>
+  <p>We compare two routes: preparing physics from reconstructed meshes and generating parts and properties directly from images. We test the resulting assets through contact and grasping.</p>
+  <BowlEvidence slot="evidence" />
+</ResearchSection>
 
-Asset2Sim investigates a shared pipeline from image-conditioned 3D generation to physics-ready assets and simulated interaction. The project compares geometry, collision representations, interaction behavior, and computational cost.
-
-## Method
-
-The workflow connects 3D generation, geometric preparation, collision construction, physical simulation, and robotic manipulation. Models and experiments share input manifests and evaluation settings to support consistent comparisons.
-
-## 3D Generation
-
-We evaluate SF3D, SPAR3D, and TRELLIS.2 on shared inputs, comparing reconstruction geometry and appearance. Explore selected results and the complete object-level measurements below.
+<ResearchSection id="visual-benchmark" layout="stacked" label="Generation methods" title="Single-image 3D reconstruction">
+  <p>SF3D uses triplanes, SPAR3D uses point clouds, and TRELLIS.2 uses sparse voxels. We give all three the same inputs and compare aligned geometry and novel views on GSO32, then compare PBR materials under fixed lighting on ABO6.</p>
+  <ReconstructionMethods slot="evidence" />
+</ResearchSection>
 
 <GenerationResults />
 
+<ResearchSection id="mesh-to-simulation" label="Asset preparation" title="Mesh preparation for simulation" figure="PhysX-Omni, Fig. 2. Physical property prediction, part geometry decoding, and simulation export." images={[{file: "methods/physx-omni-fig2-overview.png", alt: "PhysX-Omni predicts physical properties and generates part geometries from a single image.", width: 1545, height: 758}]}>
+  <p>We retain the textured mesh for rendering and prepare a separate collision mesh. After standardizing coordinates and scale and welding duplicate vertices at UV seams, we compare a single convex hull with CoACD components loaded individually in MuJoCo. We estimate mass, center of mass, and inertia using a bounding-box approximation or mesh integration.</p>
+  <p>PhysX-Omni takes a second route. It predicts parts, material properties, and connections directly from an image, decodes part voxels, and exports meshes, URDF, and MJCF. We evaluate these outputs on rigid, articulated, and deformable objects.</p>
+</ResearchSection>
+
 <PhysXResults />
+
+<ResearchSection id="contact-experiments" layout="contact" label="Contact experiments" title="Contact after ring editing" figure="Original ring at left, narrowed ring at right. Textured meshes above, CoACD collision components below." images={[{file: "ring-collision.png", alt: "Original and edited ring meshes and their colored convex collision components.", width: 800, height: 860}]}>
+  <p>We test how local geometry affects contact after an asset enters simulation. We narrow a ring in SPAR3D’s point cloud, build CoACD collision geometry for both meshes, and test both with the same spherical probe of radius 44 mm.</p>
+  <dl className="probe-comparison"><div><dt>Original center clearance · 49.05 mm</dt><dd>3/3 passed</dd></div><div><dt>Edited center clearance · 39.26 mm</dt><dd>3/3 blocked</dd></div></dl>
+  <p>We use the same type of probe test to check the openings of generated containers.</p>
+</ResearchSection>
+
+<ResearchSection id="structural-repair" layout="repair" label="Training-free repair" title="Locating the sealed rim" figure="Body voxels rendered from the same view. Orange marks the 936 removed cap voxels. With per-part CoACD in both cases, MuJoCo probe depth increases from 0 to 181 mm." images={[{file: "mug-repair-before.webp", title: "Original prediction · sealed rim", alt: "Original mug body voxels with the cap across the rim highlighted in orange.", width: 640, height: 600}, {file: "mug-repair-after.webp", title: "Local repair · open cavity", alt: "Repaired body voxels in the same view, with the highlighted cap removed and the cavity exposed.", width: 640, height: 600}]}>
+  <p>We use a probe to identify where the opening was lost. The generated bowl already has an open mesh, and per-part CoACD lets the probe enter. The mug remains blocked with the same decomposition. Tracing the geometry back reveals a cap in the predicted voxels before decoding.</p>
+  <p>We first try screening extra structure against the input silhouette. The cap sits inside the mug’s outline, where the projection gives no depth information. We align independent 3D reconstructions of the same image and check that they show clear space above the cap and a cavity underneath.</p>
+  <p>We remove the cap voxels, preserve the wall and the handle, and run the original decoder. We repeat the probe test with the same collision decomposition to measure the change in contact.</p>
+</ResearchSection>
+
+<ResearchSection id="part-repair" layout="repair" label="Training-free repair" title="Two-model voxel repair" figure="The four orange zipper parts are removed. The body, two handle groups, and travel bag label remain. After re-decoding, F-score@2% rises from 0.7678 to 0.8161 and surface recall from 0.7474 to 0.8004." images={[
+  {file: "box-repair-before.webp", title: "Original · travel bag, 7 parts", alt: "Original decoded mesh and a close-up highlighting redundant zipper parts in orange.", width: 640, height: 620},
+  {file: "box-repair-after.webp", title: "Local repair · travel bag, 3 parts", alt: "Re-decoded mesh and a matching close-up after the four zipper parts are removed.", width: 640, height: 620}
+]}>
+  <p>Both sealed cavities and redundant parts can sit inside the input silhouette. We independently reconstruct the same image with SF3D and SPAR3D, align the meshes, and use them to check whether the candidate voxels fill a cavity or overlap retained parts.</p>
+  <p>PhysX-Omni classifies the side view of the box as a travel bag. Its four predicted zippers overlap retained parts completely. Removing them preserves surface coverage against both witnesses, so we delete those four parts before running the original decoder.</p>
+</ResearchSection>
 
 <RobotDemo />
