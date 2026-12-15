@@ -9,18 +9,24 @@ const cases = {
   metal:{label:t("Chrome stool", "镀铬圆凳"),group:'abo6',view:'012'}, wood:{label:t("Wood tables", "嵌套木桌"),group:'abo6',view:'012'},
   ceramic:{label:t("Ceramic vase", "陶瓷花瓶"),group:'abo6',view:'012'}, plastic:{label:t("Shredder", "碎纸机"),group:'abo6',view:'012'},
   leather:{label:t("Leather chair", "皮椅"),group:'abo6',view:'012'}, fabric:{label:t("Fabric chair", "布椅"),group:'abo6',view:'012'},
-  basket:{label:t("Open basket", "开口篮"),group:'gso32',view:'002'}, bottle:{label:t("Bottle", "瓶子"),group:'gso32',view:'008'},
+  basket:{label:t("Open basket", "开口篮"),group:'gso32',view:'002',hasAgentSkill:true}, bottle:{label:t("Bottle", "瓶子"),group:'gso32',view:'008',hasAgentSkill:true},
   dinosaur:{label:t("Dinosaur", "恐龙"),group:'gso32',view:'012'}
 };
-const models = {sf3d:'SF3D',spar3d:'SPAR3D',trellis2:'TRELLIS.2'};
+const models = {sf3d:'SF3D',spar3d:'SPAR3D',trellis2:'TRELLIS.2',agent_skill:'Agent+Skill'};
 let object = 'metal', model = 'sf3d';
 function showModel() {
-  const item=cases[object], src=`${base}/research/${item.group}/${object}/${model}.glb`;
+  const item=cases[object];
+  if (model==='agent_skill' && !item.hasAgentSkill) model='trellis2';
+  const agentBtn=section.querySelector('[data-model="agent_skill"]');
+  if (agentBtn) agentBtn.disabled=!item.hasAgentSkill;
+  const src=`${base}/research/${item.group}/${object}/${model}.glb`;
   if (viewer.getAttribute('src')!==src) {state.textContent=t("Loading 3D model…", "正在加载三维模型…");viewer.style.visibility='hidden';viewer.setAttribute('src',src);}
   viewer.setAttribute('alt',`${models[model]} reconstruction of ${item.label}`);
   section.querySelector('#model-name').textContent=models[model];
   section.querySelector('#object-name').textContent=item.label;
-  section.querySelector('#case-meta').innerHTML=`${item.group.toUpperCase()} · ${t('view','视角')} ${item.view}<br>${t('Same input for all three models','三个模型使用相同输入')}`;
+  section.querySelector('#case-meta').innerHTML=model==='agent_skill'
+    ? `${item.group.toUpperCase()} · ${t('parametric mesh','参数化重建')}<br>${t('Geometry-only watertight mesh (ref-mesh input)','仅几何 · 水密网格（参考网格输入）')}`
+    : `${item.group.toUpperCase()} · ${t('view','视角')} ${item.view}<br>${t('Same input for the three image-to-3D models','三个图生 3D 模型使用相同输入')}`;
   section.querySelector('.explorer-top .index').textContent=`${String(Object.keys(cases).indexOf(object)+1).padStart(2,'0')} — 09`;
   image.src=`${base}/research/${item.group}/${object}/input.png`;image.alt=`Input image of ${item.label}`;
   section.querySelectorAll('[data-model]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.model===model)));
@@ -58,14 +64,35 @@ function navState(){previous.disabled=carousel.scrollLeft<2;next.disabled=carous
 function scrollMetric(direction){const card=carousel.querySelector('.metric-card');if(card)carousel.scrollBy({left:direction*(card.getBoundingClientRect().width+14),behavior:'smooth'});}
 previous.addEventListener('click',()=>scrollMetric(-1));next.addEventListener('click',()=>scrollMetric(1));carousel.addEventListener('scroll',navState,{passive:true});window.addEventListener('resize',navState);
 function node(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
-function activeMetrics(){return metrics.filter(([key])=>selectedDataset==='ABO6'||!key.startsWith('pbr_'))}
+function activeMetrics(){
+  if (selectedDataset==='GSO16') return metrics.filter(([key])=>['generation_chamfer_l1','generation_fscore@0.01','generation_fscore@0.02'].includes(key));
+  return metrics.filter(([key])=>selectedDataset==='ABO6'||!key.startsWith('pbr_'));
+}
+function activeModels(){
+  return selectedDataset==='GSO16' ? ['sf3d','spar3d','trellis2','agent_skill'] : ['sf3d','spar3d','trellis2'];
+}
 function render(){
- const set=data[selectedDataset], available=activeMetrics();
+ const set=data[selectedDataset], available=activeMetrics(), shownModels=activeModels();
  section.querySelectorAll('[data-dataset]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.dataset===selectedDataset)));
+ const note=section.querySelector('#dataset-note');
+ if (note) {
+   if (selectedDataset==='GSO16') {
+     note.hidden=false;
+     note.innerHTML=`<strong>${t('GSO16 comparison note:','GSO16 对照说明：')}</strong> ${t('Compares the 16-object GSO subset where Agent+Skill parametric reconstruction was evaluated (16/16 watertight with CoACD hulls, geometry-only from reference mesh input) alongside single-image baselines SF3D, SPAR3D, and TRELLIS.2.','展示 Agent+Skill 参数化重建（16/16 水密、含 CoACD 碰撞凸包，基于参考网格输入、仅几何）与单图生成基线 SF3D、SPAR3D、TRELLIS.2 在相同 16 个 GSO 对象上的几何指标中位数对照。')}`;
+   } else {
+     note.hidden=true;
+   }
+ }
  carousel.replaceChildren();
+ const summaryHead=section.querySelector('#summary-head');
+ if (summaryHead) {
+   const hr=node('tr');
+   [t("Metric", "指标"),t("Valid / planned", "有效 / 计划"),...shownModels.map(m=>models[m])].forEach(v=>hr.append(node('th','',v)));
+   summaryHead.replaceChildren(hr);
+ }
  const summary=section.querySelector('#summary-table');summary.replaceChildren();
  for(const [key,title,description] of available){
-  const rows=Object.keys(models).map(m=>set.medians.find(r=>r.model===m&&r.metric===key));
+  const rows=shownModels.map(m=>set.medians.find(r=>r.model===m&&r.metric===key));
   if(rows.some(r=>!r||r.median===''))continue;
   const values=rows.map(r=>Number(r.median));const max=Math.max(...values)*1.1||1;const best=title.includes('↓')?Math.min(...values):Math.max(...values);
   const card=node('article','metric-card');card.append(node('h3','',title),node('p','metric-context',description));
