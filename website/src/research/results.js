@@ -117,3 +117,127 @@ function render(){
 }
 section.querySelectorAll('[data-dataset]').forEach(button=>button.addEventListener('click',()=>{selectedDataset=button.dataset.dataset;render()}));
 render();
+
+// All-32 textured GSO32 (MV-TSDF) interactive 3D explorer
+const tsdfEl = section.querySelector('#research-tsdf32');
+const tsdfViewer = section.querySelector('#tsdf32-viewer');
+if (tsdfEl && tsdfViewer) {
+  const tsdfData = JSON.parse(tsdfEl.textContent);
+  const allItems = [...tsdfData.objects].sort((a, b) => a.object_id.localeCompare(b.object_id));
+  const groups = ['all', ...new Set(allItems.map(item => item.group))];
+  const groupLabels = {
+    all: t('All', '全部'),
+    packaging: t('Packaging', '包装'),
+    vessels: t('Vessels', '容器'),
+    cookware: t('Cookware', '厨具'),
+    tools: t('Tools', '工具'),
+    electronics: t('Electronics', '电子'),
+    soft_goods: t('Soft goods', '软质'),
+    open_structure: t('Open structure', '开放结构'),
+    toys: t('Toys', '玩具'),
+  };
+  let activeGroup = 'all';
+  let activeId = allItems[0]?.object_id || 'gso_box';
+
+  const catWrap = section.querySelector('#tsdf32-categories');
+  const objWrap = section.querySelector('#tsdf32-objects');
+  const tsdfState = section.querySelector('#tsdf32-state');
+  const tsdfIndex = section.querySelector('#tsdf32-index');
+  const tsdfTag = section.querySelector('#tsdf32-model-tag');
+  const tsdfGroup = section.querySelector('#tsdf32-group');
+  const tsdfTitle = section.querySelector('#tsdf32-title');
+  const tsdfGsoName = section.querySelector('#tsdf32-gsoname');
+  const tsdfStats = section.querySelector('#tsdf32-stats');
+  const tsdfPrev = section.querySelector('#tsdf32-prev');
+  const tsdfNext = section.querySelector('#tsdf32-next');
+
+  const shortName = id => id.replace(/^gso_/, '');
+  const filteredItems = () => activeGroup === 'all' ? allItems : allItems.filter(item => item.group === activeGroup);
+
+  function showTsdfObject(id) {
+    const list = filteredItems();
+    const item = allItems.find(x => x.object_id === id) || list[0];
+    if (!item) return;
+    activeId = item.object_id;
+    const src = `${base}/research/gso32_tsdf/${item.object_id}.glb`;
+    if (tsdfViewer.getAttribute('src') !== src) {
+      tsdfState.textContent = t('Loading 3D model…', '正在加载三维模型…');
+      tsdfViewer.style.visibility = 'hidden';
+      tsdfViewer.setAttribute('src', src);
+    }
+    tsdfViewer.setAttribute('alt', `Textured MV-TSDF reconstruction of ${item.object_id}`);
+    tsdfTag.textContent = item.object_id;
+    tsdfGroup.textContent = (groupLabels[item.group] || item.group).toUpperCase();
+    tsdfTitle.textContent = item.object_id;
+    tsdfGsoName.textContent = item.gso_name.replaceAll('_', ' ');
+    const idx = allItems.findIndex(x => x.object_id === activeId);
+    tsdfIndex.textContent = `${String(idx + 1).padStart(2, '0')} — ${String(allItems.length).padStart(2, '0')}`;
+
+    const m = item.metrics;
+    const rows = [
+      ['Chamfer-L1 ↓', Number(m.chamfer_l1_norm).toFixed(5)],
+      ['F-score @ 1% ↑', `${Number(m.fscore_1pct).toFixed(2)}%`],
+      ['F-score @ 2% ↑', `${Number(m.fscore_2pct).toFixed(2)}%`],
+      [t('Faces', '三角面数'), Number(m.faces).toLocaleString()],
+      [t('Watertight', '水密'), m.watertight ? t('Yes', '是') : t('No', '否')],
+      [t('CoACD hulls', 'CoACD 凸包'), String(m.coacd_parts)],
+    ];
+    if (item.probe_depth_mm) {
+      rows.push([t('Probe depth', '探针深度'), `${item.probe_depth_mm.recon_mesh} mm`]);
+    }
+    tsdfStats.replaceChildren();
+    for (const [k, v] of rows) {
+      tsdfStats.append(node('dt', '', k), node('dd', '', v));
+    }
+    objWrap.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.tsdfObj === activeId)));
+  }
+
+  function renderTsdfControls() {
+    catWrap.replaceChildren();
+    for (const g of groups) {
+      const count = g === 'all' ? allItems.length : allItems.filter(x => x.group === g).length;
+      const btn = node('button', '', `${groupLabels[g] || g} (${count})`);
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(g === activeGroup));
+      btn.addEventListener('click', () => {
+        activeGroup = g;
+        const list = filteredItems();
+        if (!list.some(x => x.object_id === activeId) && list[0]) activeId = list[0].object_id;
+        renderTsdfControls();
+        showTsdfObject(activeId);
+      });
+      catWrap.append(btn);
+    }
+
+    objWrap.replaceChildren();
+    for (const item of filteredItems()) {
+      const btn = node('button', '', shortName(item.object_id));
+      btn.type = 'button';
+      btn.dataset.tsdfObj = item.object_id;
+      btn.setAttribute('aria-pressed', String(item.object_id === activeId));
+      btn.addEventListener('click', () => showTsdfObject(item.object_id));
+      objWrap.append(btn);
+    }
+  }
+
+  function stepTsdf(delta) {
+    const list = filteredItems();
+    const pos = Math.max(0, list.findIndex(x => x.object_id === activeId));
+    const nextItem = list[(pos + delta + list.length) % list.length];
+    if (nextItem) showTsdfObject(nextItem.object_id);
+  }
+
+  tsdfPrev.addEventListener('click', () => stepTsdf(-1));
+  tsdfNext.addEventListener('click', () => stepTsdf(1));
+  tsdfViewer.addEventListener('load', () => {
+    tsdfViewer.style.visibility = 'visible';
+    tsdfState.textContent = t('3D model ready', '三维模型已就绪');
+  });
+  tsdfViewer.addEventListener('error', () => {
+    tsdfViewer.style.visibility = 'visible';
+    tsdfState.textContent = t('Unable to load this model. Please try again.', '模型加载失败，请重试。');
+  });
+
+  renderTsdfControls();
+  showTsdfObject(activeId);
+}

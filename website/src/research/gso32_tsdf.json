@@ -1,0 +1,558 @@
+{
+  "summary": {
+    "count": 32,
+    "total_attempted": 32,
+    "mean_chamfer_l1_norm": 0.00557,
+    "mean_fscore_1pct": 90.55,
+    "mean_fscore_2pct": 98.86,
+    "mean_coacd_parts": 21.3
+  },
+  "objects": [
+    {
+      "object_id": "gso_box",
+      "gso_name": "Frozen_Scrabble_Jr",
+      "group": "packaging",
+      "metrics": {
+        "longest_edge_m": 0.2718,
+        "chamfer_l1_norm": 0.0058,
+        "fscore_1pct": 90.94,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": true,
+        "coacd_parts": 4,
+        "elapsed_s": 11.0
+      }
+    },
+    {
+      "object_id": "gso_bottle",
+      "gso_name": "Weston_No_22_Cajun_Jerky_Tonic_12_fl_oz_nLj64ZnGwDh",
+      "group": "packaging",
+      "metrics": {
+        "longest_edge_m": 0.19908,
+        "chamfer_l1_norm": 0.00353,
+        "fscore_1pct": 99.85,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 2,
+        "elapsed_s": 6.7
+      }
+    },
+    {
+      "object_id": "gso_mug",
+      "gso_name": "Cole_Hardware_Mug_Classic_Blue",
+      "group": "vessels",
+      "metrics": {
+        "longest_edge_m": 0.16566,
+        "chamfer_l1_norm": 0.00622,
+        "fscore_1pct": 87.46,
+        "fscore_2pct": 99.98,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 29.3
+      },
+      "probe_depth_mm": {
+        "ref_mesh": 84.9,
+        "recon_mesh": 84.8,
+        "single_convex_hull": -0.1,
+        "coacd_005": 83.6
+      }
+    },
+    {
+      "object_id": "gso_bowl",
+      "gso_name": "Cole_Hardware_Deep_Bowl_Good_Earth_1075",
+      "group": "vessels",
+      "metrics": {
+        "longest_edge_m": 0.28428,
+        "chamfer_l1_norm": 0.00615,
+        "fscore_1pct": 88.16,
+        "fscore_2pct": 99.97,
+        "faces": 25000,
+        "watertight": true,
+        "coacd_parts": 32,
+        "elapsed_s": 15.8
+      },
+      "probe_depth_mm": {
+        "ref_mesh": -1.0,
+        "recon_mesh": -1.0,
+        "single_convex_hull": 1.7,
+        "coacd_005": -1.0
+      }
+    },
+    {
+      "object_id": "gso_clamp",
+      "gso_name": "Pony_C_Clamp_1440",
+      "group": "tools",
+      "metrics": {
+        "longest_edge_m": 0.20222,
+        "chamfer_l1_norm": 0.00347,
+        "fscore_1pct": 99.93,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": true,
+        "coacd_parts": 22,
+        "elapsed_s": 11.6
+      }
+    },
+    {
+      "object_id": "gso_scissors",
+      "gso_name": "Diamond_Visions_Scissors_Red",
+      "group": "tools",
+      "metrics": {
+        "longest_edge_m": 0.20957,
+        "chamfer_l1_norm": 0.00263,
+        "fscore_1pct": 99.83,
+        "fscore_2pct": 100.0,
+        "faces": 24999,
+        "watertight": false,
+        "coacd_parts": 12,
+        "elapsed_s": 24.6
+      }
+    },
+    {
+      "object_id": "gso_shoe",
+      "gso_name": "Womens_Bluefish_2Eye_Boat_Shoe_in_Linen_Oat_IbrSyJdpT3h",
+      "group": "soft_goods",
+      "metrics": {
+        "longest_edge_m": 0.24719,
+        "chamfer_l1_norm": 0.00461,
+        "fscore_1pct": 97.66,
+        "fscore_2pct": 99.21,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 26.7
+      }
+    },
+    {
+      "object_id": "gso_figure",
+      "gso_name": "Marvel_Avengers_Titan_Hero_Series_Doctor_Doom",
+      "group": "toys",
+      "metrics": {
+        "longest_edge_m": 0.29169,
+        "chamfer_l1_norm": 0.00492,
+        "fscore_1pct": 96.32,
+        "fscore_2pct": 99.82,
+        "faces": 24999,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 58.8
+      }
+    },
+    {
+      "object_id": "gso_jar",
+      "gso_name": "Bifidus_Balance_FOS",
+      "group": "packaging",
+      "metrics": {
+        "longest_edge_m": 0.09647,
+        "chamfer_l1_norm": 0.00508,
+        "fscore_1pct": 95.54,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": true,
+        "coacd_parts": 3,
+        "elapsed_s": 10.6
+      }
+    },
+    {
+      "object_id": "gso_crayons",
+      "gso_name": "Crayola_Crayons_24_count",
+      "group": "packaging",
+      "metrics": {
+        "longest_edge_m": 0.1166,
+        "chamfer_l1_norm": 0.00497,
+        "fscore_1pct": 96.37,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": true,
+        "coacd_parts": 9,
+        "elapsed_s": 12.7
+      }
+    },
+    {
+      "object_id": "gso_ramekin",
+      "gso_name": "BIA_Porcelain_Ramekin_With_Glazed_Rim_35_45_oz_cup",
+      "group": "vessels",
+      "metrics": {
+        "longest_edge_m": 0.08868,
+        "chamfer_l1_norm": 0.00676,
+        "fscore_1pct": 82.45,
+        "fscore_2pct": 99.94,
+        "faces": 25000,
+        "watertight": true,
+        "coacd_parts": 21,
+        "elapsed_s": 13.7
+      },
+      "probe_depth_mm": {
+        "ref_mesh": 35.4,
+        "recon_mesh": 35.3,
+        "single_convex_hull": 0.3,
+        "coacd_005": 35.2
+      }
+    },
+    {
+      "object_id": "gso_pitcher",
+      "gso_name": "Threshold_Porcelain_Pitcher_White",
+      "group": "vessels",
+      "metrics": {
+        "longest_edge_m": 0.27845,
+        "chamfer_l1_norm": 0.01263,
+        "fscore_1pct": 75.21,
+        "fscore_2pct": 83.19,
+        "faces": 24999,
+        "watertight": false,
+        "coacd_parts": 31,
+        "elapsed_s": 64.9
+      },
+      "probe_depth_mm": {
+        "ref_mesh": 72.1,
+        "recon_mesh": 71.9,
+        "single_convex_hull": 2.1,
+        "coacd_005": 64.5
+      }
+    },
+    {
+      "object_id": "gso_frypan",
+      "gso_name": "Calphalon_Kitchen_Essentials_12_Cast_Iron_Fry_Pan_Black",
+      "group": "cookware",
+      "metrics": {
+        "longest_edge_m": 0.32363,
+        "chamfer_l1_norm": 0.00606,
+        "fscore_1pct": 89.03,
+        "fscore_2pct": 99.99,
+        "faces": 25000,
+        "watertight": true,
+        "coacd_parts": 32,
+        "elapsed_s": 16.4
+      },
+      "probe_depth_mm": {
+        "ref_mesh": 129.7,
+        "recon_mesh": 129.0,
+        "single_convex_hull": 1.6,
+        "coacd_005": 125.4
+      }
+    },
+    {
+      "object_id": "gso_bundt",
+      "gso_name": "Nordic_Ware_Original_Bundt_Pan",
+      "group": "cookware",
+      "metrics": {
+        "longest_edge_m": 0.26387,
+        "chamfer_l1_norm": 0.00765,
+        "fscore_1pct": 78.07,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 36.1
+      },
+      "probe_depth_mm": {
+        "ref_mesh": 18.6,
+        "recon_mesh": 18.5,
+        "single_convex_hull": 1.4,
+        "coacd_005": 0.3
+      }
+    },
+    {
+      "object_id": "gso_plate",
+      "gso_name": "Threshold_Dinner_Plate_Square_Rim_White_Porcelain",
+      "group": "cookware",
+      "metrics": {
+        "longest_edge_m": 0.27354,
+        "chamfer_l1_norm": 0.00567,
+        "fscore_1pct": 92.84,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 23,
+        "elapsed_s": 14.6
+      },
+      "probe_depth_mm": {
+        "ref_mesh": 29.7,
+        "recon_mesh": 29.3,
+        "single_convex_hull": 0.8,
+        "coacd_005": 27.8
+      }
+    },
+    {
+      "object_id": "gso_flowerpot",
+      "gso_name": "Cole_Hardware_Flower_Pot_1025",
+      "group": "cookware",
+      "metrics": {
+        "longest_edge_m": 0.24986,
+        "chamfer_l1_norm": 0.00776,
+        "fscore_1pct": 73.26,
+        "fscore_2pct": 99.5,
+        "faces": 25000,
+        "watertight": true,
+        "coacd_parts": 32,
+        "elapsed_s": 19.0
+      },
+      "probe_depth_mm": {
+        "ref_mesh": -1.0,
+        "recon_mesh": -1.0,
+        "single_convex_hull": 2.0,
+        "coacd_005": -1.0
+      }
+    },
+    {
+      "object_id": "gso_hammer",
+      "gso_name": "Cole_Hardware_Hammer_Black",
+      "group": "tools",
+      "metrics": {
+        "longest_edge_m": 0.29171,
+        "chamfer_l1_norm": 0.0025,
+        "fscore_1pct": 100.0,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 3,
+        "elapsed_s": 9.6
+      }
+    },
+    {
+      "object_id": "gso_screwdriver",
+      "gso_name": "Craftsman_Grip_Screwdriver_Phillips_Cushion",
+      "group": "tools",
+      "metrics": {
+        "longest_edge_m": 0.26043,
+        "chamfer_l1_norm": 0.00219,
+        "fscore_1pct": 99.92,
+        "fscore_2pct": 100.0,
+        "faces": 19511,
+        "watertight": false,
+        "coacd_parts": 2,
+        "elapsed_s": 19.1
+      }
+    },
+    {
+      "object_id": "gso_flashlight",
+      "gso_name": "HeavyDuty_Flashlight",
+      "group": "electronics",
+      "metrics": {
+        "longest_edge_m": 0.2292,
+        "chamfer_l1_norm": 0.00363,
+        "fscore_1pct": 99.85,
+        "fscore_2pct": 100.0,
+        "faces": 24999,
+        "watertight": false,
+        "coacd_parts": 12,
+        "elapsed_s": 35.9
+      }
+    },
+    {
+      "object_id": "gso_mouse",
+      "gso_name": "Razer_Abyssus_Ambidextrous_Gaming_Mouse",
+      "group": "electronics",
+      "metrics": {
+        "longest_edge_m": 0.14582,
+        "chamfer_l1_norm": 0.00432,
+        "fscore_1pct": 99.0,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 17.4
+      }
+    },
+    {
+      "object_id": "gso_keyboard",
+      "gso_name": "Kanex_MultiSync_Wireless_Keyboard",
+      "group": "electronics",
+      "metrics": {
+        "longest_edge_m": 0.44182,
+        "chamfer_l1_norm": 0.00337,
+        "fscore_1pct": 99.75,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 2,
+        "elapsed_s": 6.7
+      }
+    },
+    {
+      "object_id": "gso_coffeemaker",
+      "gso_name": "Black_Decker_CM2035B_12Cup_Thermal_Coffeemaker",
+      "group": "electronics",
+      "metrics": {
+        "longest_edge_m": 0.33694,
+        "chamfer_l1_norm": 0.00626,
+        "fscore_1pct": 87.51,
+        "fscore_2pct": 99.94,
+        "faces": 24999,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 66.7
+      }
+    },
+    {
+      "object_id": "gso_backpack",
+      "gso_name": "Jansport_School_Backpack_Blue_Streak",
+      "group": "soft_goods",
+      "metrics": {
+        "longest_edge_m": 0.44015,
+        "chamfer_l1_norm": 0.00652,
+        "fscore_1pct": 84.94,
+        "fscore_2pct": 99.96,
+        "faces": 24999,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 49.8
+      }
+    },
+    {
+      "object_id": "gso_cloth",
+      "gso_name": "Cole_Hardware_Dishtowel_Stripe",
+      "group": "soft_goods",
+      "metrics": {
+        "longest_edge_m": 0.2344,
+        "chamfer_l1_norm": 0.00478,
+        "fscore_1pct": 97.63,
+        "fscore_2pct": 100.0,
+        "faces": 24999,
+        "watertight": false,
+        "coacd_parts": 6,
+        "elapsed_s": 29.7
+      }
+    },
+    {
+      "object_id": "gso_boot",
+      "gso_name": "MARTIN_WEDGE_LACE_BOOT",
+      "group": "soft_goods",
+      "metrics": {
+        "longest_edge_m": 0.29689,
+        "chamfer_l1_norm": 0.0099,
+        "fscore_1pct": 81.11,
+        "fscore_2pct": 87.72,
+        "faces": 24999,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 54.9
+      }
+    },
+    {
+      "object_id": "gso_basket",
+      "gso_name": "Target_Basket_Medium",
+      "group": "open_structure",
+      "metrics": {
+        "longest_edge_m": 0.27046,
+        "chamfer_l1_norm": 0.00939,
+        "fscore_1pct": 59.32,
+        "fscore_2pct": 97.8,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 94.5
+      },
+      "probe_depth_mm": {
+        "ref_mesh": 202.7,
+        "recon_mesh": 202.2,
+        "single_convex_hull": 3.4,
+        "coacd_005": 198.8
+      }
+    },
+    {
+      "object_id": "gso_organizer",
+      "gso_name": "Smith_Hawken_Woven_BasketTray_Organizer_with_3_Compartments_95_x_9_x_13",
+      "group": "open_structure",
+      "metrics": {
+        "longest_edge_m": 0.36073,
+        "chamfer_l1_norm": 0.00951,
+        "fscore_1pct": 60.09,
+        "fscore_2pct": 96.78,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 93.1
+      },
+      "probe_depth_mm": {
+        "ref_mesh": 246.1,
+        "recon_mesh": 246.4,
+        "single_convex_hull": 70.5,
+        "coacd_005": 237.0
+      }
+    },
+    {
+      "object_id": "gso_file_sorter",
+      "gso_name": "Poppin_File_Sorter_White",
+      "group": "open_structure",
+      "metrics": {
+        "longest_edge_m": 0.25064,
+        "chamfer_l1_norm": 0.00541,
+        "fscore_1pct": 94.09,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 29,
+        "elapsed_s": 18.5
+      },
+      "probe_depth_mm": {
+        "ref_mesh": 1.5,
+        "recon_mesh": 1.4,
+        "single_convex_hull": -0.2,
+        "coacd_005": -0.3
+      }
+    },
+    {
+      "object_id": "gso_spatula",
+      "gso_name": "OXO_Cookie_Spatula",
+      "group": "open_structure",
+      "metrics": {
+        "longest_edge_m": 0.24012,
+        "chamfer_l1_norm": 0.00382,
+        "fscore_1pct": 98.55,
+        "fscore_2pct": 100.0,
+        "faces": 24999,
+        "watertight": false,
+        "coacd_parts": 3,
+        "elapsed_s": 23.7
+      }
+    },
+    {
+      "object_id": "gso_dinosaur",
+      "gso_name": "Great_Dinos_Triceratops_Toy",
+      "group": "toys",
+      "metrics": {
+        "longest_edge_m": 0.07918,
+        "chamfer_l1_norm": 0.00543,
+        "fscore_1pct": 93.66,
+        "fscore_2pct": 99.78,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 43.1
+      }
+    },
+    {
+      "object_id": "gso_bee",
+      "gso_name": "Fisher_price_Classic_Toys_Buzzy_Bee",
+      "group": "toys",
+      "metrics": {
+        "longest_edge_m": 0.2059,
+        "chamfer_l1_norm": 0.00395,
+        "fscore_1pct": 99.52,
+        "fscore_2pct": 100.0,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 32,
+        "elapsed_s": 17.0
+      }
+    },
+    {
+      "object_id": "gso_train",
+      "gso_name": "CAR_CARRIER_TRAIN",
+      "group": "toys",
+      "metrics": {
+        "longest_edge_m": 0.22295,
+        "chamfer_l1_norm": 0.00343,
+        "fscore_1pct": 99.85,
+        "fscore_2pct": 99.97,
+        "faces": 25000,
+        "watertight": false,
+        "coacd_parts": 17,
+        "elapsed_s": 13.7
+      }
+    }
+  ]
+}
